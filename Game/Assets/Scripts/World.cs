@@ -24,7 +24,8 @@ public partial class Flight : MonoBehaviour
     static readonly string[] Fog = { "FFF2CB", "FFFACA", "FFEBD9", "FFCFAF", "FFE984", "FFF2B3" };
     static readonly string[] Deck = { "F7BB79", "FFCF8D", "EAB08C", "ED987B", "FFBF80", "FFCF75" };
     Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
-    Material candy, sky, floor, pool, hand, surface, creature, vapor;
+    Material candy, sky, floor, pool, hand, surface, vapor;
+    readonly Material[] skins = new Material[6];
     MaterialPropertyBlock block;
     Camera eye;
     class Effect
@@ -41,7 +42,12 @@ public partial class Flight : MonoBehaviour
     readonly string[] distantNames = new string[6], bossNames = new string[6];
     readonly string[] husks = new string[6], rinds = new string[6], remnants = new string[6];
     int gore = 2;
-    string Cargo(int k) => gore == 2 ? husks[k] : mobNames[k];
+    readonly string[] wildNames = new string[Run.Wild.Length], farWild = new string[Run.Wild.Length];
+    readonly string[] wildHusks = new string[Run.Wild.Length], wildParts = new string[Run.Wild.Length];
+    string Husk(int kind, int wild) => wild != 0 ? wildHusks[wild] : husks[kind];
+    string Cargo(Run.Seed fruit) => gore == 2         ? Husk(fruit.kind, fruit.wild)
+                                    : fruit.wild != 0 ? wildNames[fruit.wild]
+                                                      : mobNames[fruit.kind];
     readonly string[] mobNames = new string[6], dropNames = new string[6];
     readonly string[,] traits = new string[6, 3];
     static readonly Color[] Strains = { Color.white, new Color(1.166f, .936f, .792f),
@@ -62,8 +68,12 @@ public partial class Flight : MonoBehaviour
         Shader.SetGlobalTexture("_Wear", WearMap());
         surface = new Material(shader);
         surface.SetFloat("_Mode", 5);
-        creature = new Material(shader);
-        creature.SetFloat("_Mode", 4);
+        for (int k = 0; k < skins.Length; k++)
+        {
+            skins[k] = new Material(shader);
+            skins[k].SetFloat("_Mode", 4);
+            skins[k].SetFloat("_Species", k);
+        }
         candy = new Material(shader);
         hand = new Material(shader) { renderQueue = 3100 };
         hand.SetFloat("_Mode", 3);
@@ -118,6 +128,13 @@ public partial class Flight : MonoBehaviour
             for (int t = 1; t <= 2; t++)
                 traits[k, t] = "trait" + k + t;
         }
+        for (int n = 1; n < Run.Wild.Length; n++)
+        {
+            wildNames[n] = "mobWild" + n;
+            farWild[n] = "farWild" + n;
+            wildParts[n] = "remnantWild" + n;
+            wildHusks[n] = "huskWild" + n;
+        }
         BuildHall();
         InitPulp();
     }
@@ -125,7 +142,7 @@ public partial class Flight : MonoBehaviour
               Color? tint = null, Vector4 pose = default, float wound = 0)
     {
         block.Clear();
-        if (mat == creature)
+        if (pose != Vector4.zero)
             block.SetVector("_Pose", pose);
         if (gore == 2 && wound > .001f)
             block.SetFloat("_Wound", wound);
@@ -149,17 +166,28 @@ public partial class Flight : MonoBehaviour
     void Beast(int k, int strain, Vector3 pos, Quaternion rot, Vector3 size, Vector4 pose, Color coat,
                float flash = 0, float wound = 0)
     {
+        if (strain >= 4)
+        {
+            int n = Run.FirstWild[k] + strain - 4;
+            float reach = eco ? 8 : 12;
+            Draw((pos - transform.position).sqrMagnitude > reach * reach * size.y * size.y ? farWild[n]
+                                                                                           : wildNames[n],
+                 pos, rot, size, skins[k], flash, coat, pose, wound);
+            return;
+        }
         bool boss = strain == 3;
         if (boss)
             strain = 2;
         Color color = boss ? coat : coat * Strains[strain];
         float cutoff = eco ? 8 : 12;
         bool far = (pos - transform.position).sqrMagnitude > cutoff * cutoff * size.y * size.y;
-        Draw(far ? distantNames[k] : mobNames[k], pos, rot, size, creature, flash, color, pose, wound);
+        // Shared sheen, with distinct skin grain on citrus, berries and rind.
+        var skin = skins[k];
+        Draw(far ? distantNames[k] : mobNames[k], pos, rot, size, skin, flash, color, pose, wound);
         if (strain > 0)
-            Draw(traits[k, strain], pos, rot, size, creature, flash, color, pose, wound);
+            Draw(traits[k, strain], pos, rot, size, skin, flash, color, pose, wound);
         if (boss)
-            Draw(bossNames[k], pos, rot, size, creature, flash, color, pose, wound);
+            Draw(bossNames[k], pos, rot, size, skin, flash, color, pose, wound);
     }
     void Monsters(float dt)
     {
@@ -185,6 +213,14 @@ public partial class Flight : MonoBehaviour
                 hop = .428f + .12f * beat;
             if (m.kind == 3)
                 hop -= warn * .094f;
+            if (m.wild != 0)
+            {
+                var animal = Run.Wild[m.wild];
+                hop = animal.lift > 0 ? animal.lift * .01f + .094f * beat - .117f * warn
+                                      : .054f * Mathf.Abs(stride) - .037f * warn;
+                if (m.wild == 4 || m.wild == 14 || m.wild == 17)
+                    hop += .186f * Mathf.Max(0, stride) * (1 - warn);
+            }
             float y = m.Core ? .306f : .667f * h + hop;
             if (page == Page.Title && m.kind == 2)
                 y += 2.32f + .18f * Mathf.Sin(anim * 1.682f);
@@ -216,13 +252,15 @@ public partial class Flight : MonoBehaviour
                     float remaining = collapsed[i] / .381f;
                     float tumble = Mathf.Sin(remaining * Mathf.PI);
                     var resting = V(pos.x, pos.y - .297f + size * .295f + tumble * .19f, pos.z);
-                    Draw(husks[m.kind], resting,
+                    Draw(Husk(m.kind, m.wild), resting,
                          Q(rotation + remaining * 49, tumble * 18, tumble * (i % 2 == 0 ? 31 : -31)), U(size));
                 }
                 else
-                    Draw(range > 56 ? distantNames[m.kind] : mobNames[m.kind], pos,
-                         Q(rotation, 39 + 16 * Mathf.Sin(i), 68 + i % 4 * 13), V(h, h * .57f, h * .64f), null, 0,
-                         new Color(.73f, .68f, .61f));
+                    Draw(m.wild != 0  ? farWild[m.wild]
+                         : range > 56 ? distantNames[m.kind]
+                                      : mobNames[m.kind],
+                         pos, Q(rotation, 39 + 16 * Mathf.Sin(i), 68 + i % 4 * 13), V(h, h * .57f, h * .64f),
+                         null, 0, new Color(.73f, .68f, .61f));
 
                 if (m.rare || m.ace || m.boss)
                     Prop("halo", pos, 0, .89f);
@@ -240,6 +278,15 @@ public partial class Flight : MonoBehaviour
             float force = m.flash > 0 ? .916f : 1;
             float lean = m.kind == 2 ? stride * 9 : m.kind == 3 ? 0 : stride * 2;
             float tuck = m.kind == 3 ? warn * 14 : m.kind == 5 ? warn * -8 : 0;
+            if (m.wild != 0)
+            {
+                var animal = Run.Wild[m.wild];
+                tuck = warn * 11;
+                force *= 1 - warn * .124f;
+                lean = animal.lift > 0 ? stride * 7 + m.hand * 4 : stride * 2;
+                if (m.wild == 2 && m.beat == 0)
+                    tuck = (animal.steps[0].ticks - m.turn) * -30;
+            }
             Color coat = Color.Lerp(new Color(.87f, .934f, 1.081f), new Color(1.151f, .999f, .768f),
                                     .5f + .5f * variation);
             if (m.rare)
@@ -247,11 +294,14 @@ public partial class Flight : MonoBehaviour
             if (m.ace)
                 coat = new Color(1.22f, .849f, .704f);
             var pose = new Vector4(stride, beat, warn, m.boss ? 1.2f : variation);
-            int strain = m.boss ? 3 : m.ace ? 1 : (i + r.day - 1 + m.kind) % 3;
+            int strain = m.wild != 0 ? 4 + m.wild - Run.FirstWild[m.kind]
+                         : m.boss    ? 3
+                         : m.ace     ? 1
+                                     : (i + r.day - 1 + m.kind) % 3;
             Beast(m.kind, strain, pos, Q(yaw, tuck, lean), V(h * (1 - variation * .069f), h * force, h), pose,
                   coat, m.flash > 0 ? .53f : warn * .076f, m.full > 0 ? 1 - (float)m.hp / m.full : 0);
             if (m.ace && page != Page.Title)
-                Draw(AceFins[r.AceKind], pos, Q(yaw, tuck, lean), U(h), creature, m.flash > 0 ? .53f : 0,
+                Draw(AceFins[r.AceKind], pos, Q(yaw, tuck, lean), U(h), skins[m.kind], m.flash > 0 ? .53f : 0,
                      Color.white, pose);
             if (m.boss && r.guard > 0)
                 for (int g = 0; g < 3; g++)
@@ -296,7 +346,7 @@ public partial class Flight : MonoBehaviour
         case Run.Grab:
             if (k < 0)
                 FeedSplash(-k - 1, r.mobs[i].kind, 1, .23f);
-            FX(gore == 2 ? husks[r.mobs[i].kind] : dropNames[r.mobs[i].kind], at,
+            FX(gore == 2 ? Husk(r.mobs[i].kind, r.mobs[i].wild) : dropNames[r.mobs[i].kind], at,
                k < 0 ? Intake(-k - 1) : transform.TransformPoint(V(-.211f, -.25f, .649f)), .277f, .61f,
                k < 0 ? 2 : 5);
             break;
@@ -310,7 +360,7 @@ public partial class Flight : MonoBehaviour
                     continue;
                 if (shown == 0)
                     FeedSplash(k, seed.kind, i, .42f);
-                FX(Cargo(seed.kind), transform.position + transform.forward * .74f - transform.up * .34f,
+                FX(Cargo(seed), transform.position + transform.forward * .74f - transform.up * .34f,
                    Intake(k) - V(0, .984f, 0), .502f + .053f * shown, .58f, 2);
                 if (++shown == 8)
                     break;
@@ -420,7 +470,7 @@ public partial class Flight : MonoBehaviour
         }
         if (title)
         {
-            transform.position = V(-6.118f, 2.24f, 6.48f);
+            transform.position = V(-6.118f, 2.24f, 6.48f - Mathf.Clamp((1.83f - eye.aspect) * 4.22f, 0, 3.25f));
             transform.rotation = Q(-1 + Mathf.Sin(anim * .42f) * 1.61f, .2f);
         }
         else
@@ -461,9 +511,10 @@ public partial class Flight : MonoBehaviour
             {
                 int k = r.bag[0].kind;
                 if (gore == 2)
-                    Draw(husks[k], transform.TransformPoint(carry), facing * Q(-13, -7, 6), U(.208f), hand);
+                    Draw(Cargo(r.bag[0]), transform.TransformPoint(carry), facing * Q(-13, -7, 6), U(.208f),
+                         hand);
                 else
-                    Draw(mobNames[k], transform.TransformPoint(carry), facing * Q(-6, 21, 52),
+                    Draw(Cargo(r.bag[0]), transform.TransformPoint(carry), facing * Q(-6, 21, 52),
                          U(k == 2 ? .109f : .166f), hand, 0, new Color(.72f, .68f, .64f));
             }
             if (showGuide)
@@ -482,7 +533,7 @@ public partial class Flight : MonoBehaviour
             bool loaded = showCargo;
             if (j == 1 && r.HasPopper && !loaded)
             {
-                var pos = V(.363f + sway, (-.306f + bounce) * f, .587f - .046f * recoil);
+                var pos = V(.363f + sway, (-.277f + bounce) * f, .587f - .046f * recoil);
                 var tool = transform.TransformPoint(pos);
                 var axis = facing * Q(-15, -8 - recoil * 6, 3);
                 var size = U(.464f);
@@ -500,9 +551,9 @@ public partial class Flight : MonoBehaviour
                 continue;
             }
             float punch = !r.HasPopper && swing == j ? Mathf.Sin(swingTime / .323f * Mathf.PI) : 0;
-            float side = loaded ? .204f : .321f;
+            float side = loaded ? .204f : .299f;
             var at = V(j * (side - punch * .208f) + sway,
-                       ((loaded ? -.311f : -.313f) + bounce + punch * .211f) * f, .427f + .218f * punch);
+                       ((loaded ? -.311f : -.277f) + bounce + punch * .211f) * f, .427f + .218f * punch);
             Vector3 elbow = V(.474f * j, -.545f * f, .155f);
             var arm = at - elbow;
             var angle = Quaternion.Slerp(Q(-j * 23, -13), Quaternion.LookRotation(arm), punch);
@@ -521,6 +572,18 @@ public partial class Flight : MonoBehaviour
             if (r.rank[0] >= 1)
                 Draw("gauntlet", transform.TransformPoint(at), wristRotation, U(glove), hand,
                      wound: j == 1 ? rightStain : leftStain);
+            if (r.rank[0] >= 3)
+            {
+                Vector3 center = transform.TransformPoint(at);
+                Draw("pistonCuff", center, wristRotation, U(glove), hand, wound: j == 1 ? rightStain : leftStain);
+                int cells = r.rush > 0 ? 5 : r.charge / 20;
+                for (int n = 0; n < cells; n++)
+                {
+                    var pip = V((n - 2) * .029f, .169f, .035f);
+                    Draw("box", center + wristRotation * pip * glove, wristRotation,
+                         V(.021f, .007f, .012f) * glove, hand, 0, cells == 5 ? Warm : C("AAFFF5"));
+                }
+            }
             if (j == -1 && r.rank[2] > 0)
             {
                 Draw("vortexCuff", transform.TransformPoint(at), wristRotation, U(glove), hand);

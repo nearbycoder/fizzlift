@@ -13,7 +13,7 @@ public partial class Flight
     int layoutKey = -1;
     void StartExposure(Run state)
     {
-        int key = state.Presses * 10 + state.Belt;
+        int key = state.stage * 100 + state.Presses * 10 + state.Belt;
         if (key == layoutKey && heightAtlas != null && heightAtlas.IsCreated())
             return;
         layoutKey = key;
@@ -37,6 +37,12 @@ public partial class Flight
     {
         switch (key)
         {
+        case "standard0":
+        case "standard1":
+        case "standard2":
+        case "standard3":
+        case "standard4":
+        case "standard5":
         case "hall":
         case "bottleworks":
         case "hatch":
@@ -65,6 +71,10 @@ public partial class Flight
     }
     void OnDestroy()
     {
+        ClearPortraits();
+        foreach (var skin in skins)
+            if (skin)
+                Destroy(skin);
         if (liquid != null)
             Destroy(liquid);
         if (splashes != null)

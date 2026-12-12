@@ -31,6 +31,42 @@ public partial class Flight
             int strain = showcase.Length == 1 ? 0 : showcase[1] - 48;
             if (strain == 3)
                 eye.fieldOfView += k == 2 ? 3 : k == 1 ? 8 : 6;
+            if (strain >= 4)
+            {
+                int n = Run.FirstWild[k] + strain - 4;
+                var native = meshes[wildNames[n]];
+                // Fit the actual projected silhouette with an equal margin on both sides.
+                var angle = Q(n == 11                       ? 14
+                              : n == 1 || n == 9 || n == 19 ? 33
+                                                            : 23,
+                              n == 7 || n == 9                                    ? -24
+                              : n == 8 || n == 17 || n == 4 || n == 13 || n == 11 ? -6
+                                                                                  : -15);
+                var min = Vector3.one * 1000;
+                var max = -min;
+                var points = native.vertices;
+                foreach (var v in points)
+                {
+                    var p = angle * v;
+                    min = Vector3.Min(min, p);
+                    max = Vector3.Max(max, p);
+                }
+                eye.fieldOfView = 27;
+                transform.position = V(0, .15f, -6);
+                float scale = 2.27f / Mathf.Max(max.x - min.x, max.y - min.y);
+                Vector3 pivot = (min + max) * .5f;
+                // Clamp the closest point to 86% of the image, accounting for depth.
+                float bound = Mathf.Tan(eye.fieldOfView * Mathf.Deg2Rad * .5f) * .86f;
+                foreach (var v in points)
+                {
+                    Vector3 p = angle * v - pivot;
+                    float half = Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y)) - p.z * bound;
+                    if (half > 0)
+                        scale = Mathf.Min(scale, 6 * bound / half);
+                }
+                Beast(k, strain, V(0, .15f, 0) - pivot * scale, angle, U(scale), Vector4.zero, Color.white);
+                return;
+            }
             Beast(k, strain,
                   V(.053f,
                     k == 5   ? -.317f
@@ -41,6 +77,7 @@ public partial class Flight
         }
 #endif
     }
+    bool quickProof, touchProof, orderProof;
     void StartSurvey()
     {
 #if FIZZ_PROOF && UNITY_STANDALONE
@@ -55,6 +92,8 @@ public partial class Flight
             if (type == LogType.Exception || type == LogType.Error || type == LogType.Assert)
                 Application.Quit(1);
         };
+        quickProof = Array.IndexOf(args, "-look") >= 0;
+        touchProof = Array.IndexOf(args, "-touchProof") >= 0;
         gore = 2;
         motion = true;
         fov = 65;
@@ -64,18 +103,36 @@ public partial class Flight
     }
     void Survey() {}
 #if FIZZ_PROOF && UNITY_STANDALONE
+    readonly System.Collections.Generic.HashSet<string> measured =
+        new System.Collections.Generic.HashSet<string>();
+    void CheckText(string s, float w, float h, bool wrapped)
+    {
+        if (!survey || !quickProof || !measured.Add(page + "|" + s + "|" + w + "|" + h + "|" + type.fontSize))
+            return;
+        var label = new GUIContent(s);
+        float extent = wrapped ? type.CalcHeight(label, w) : type.CalcSize(label).x;
+        if (extent > (wrapped ? h : w) + 2)
+            Debug.LogWarning($"Text fit {page}: {s} needs {extent:F1}, has {(wrapped?h:w):F1}");
+    }
+#endif
+#if FIZZ_PROOF && UNITY_STANDALONE
     IEnumerator Checks(string dir)
     {
-        yield return new WaitForSeconds(1);
-        foreach (string name in new[] { "0",        "1",      "2",     "3",       "4",     "5",       "01",
-                                        "02",       "11",     "12",    "21",      "22",    "31",      "32",
-                                        "41",       "42",     "51",    "52",      "03",    "13",      "23",
-                                        "33",       "43",     "53",    "Hero",    "Title", "Guide",   "BossGuide",
-                                        "Gauntlet", "Popper", "Dash",  "Shell",   "Spark", "Stamp",   "Deck",
-                                        "Play",     "Floor",  "Lift",  "Balcony", "Hunt",  "Freight", "Night",
-                                        "Swarm",    "Packed", "Shop",  "Shop2",   "Board", "Atlas",   "Help",
-                                        "Peak",     "Burst",  "Finale" })
+        yield return new WaitForSeconds(quickProof ? .32f : 1);
+        foreach (string name in new[] {
+                     "0",        "1",        "2",        "3",      "4",       "5",     "01",    "02",
+                     "11",       "12",       "21",       "22",     "31",      "32",    "41",    "42",
+                     "51",       "52",       "03",       "13",     "23",      "33",    "43",    "53",
+                     "04",       "05",       "06",       "14",     "15",      "16",    "24",    "25",
+                     "26",       "34",       "35",       "36",     "44",      "45",    "46",    "47",
+                     "54",       "55",       "56",       "57",     "Hero",    "Title", "Guide", "BossGuide",
+                     "Gauntlet", "Popper",   "Dash",     "Shell",  "Spark",   "Stamp", "Deck",  "Play",
+                     "Floor",    "Lift",     "Balcony",  "Hunt",   "Freight", "Night", "Swarm", "Packed",
+                     "Shop",     "Shop2",    "Board",    "Atlas",  "Help",    "Peak",  "Burst", "Order",
+                     "Pause",    "Settings", "Continue", "Finale", "Confirm"
+                 })
         {
+            orderProof = name == "Order";
             showcase = char.IsDigit(name[0]) || name == "Hero" ? name : "";
             hideHud = name == "Deck" || name == "Balcony" || showcase != "";
             factoryShop = name == "Shop2";
@@ -96,6 +153,17 @@ public partial class Flight
                     page = parsed;
                 else
                     page = name == "Shop2" ? Page.Shop : name == "BossGuide" ? Page.Guide : Page.Play;
+                if (name == "Continue")
+                {
+                    page = Page.Title;
+                    save = "Board";
+                }
+                if (name == "Confirm")
+                    save = "Finale";
+                if (name == "Order")
+                    save = "Peak";
+                if (name == "Settings" || name == "Pause")
+                    save = "Hunt";
                 if (name == "Packed")
                     save = "Wave";
                 if (name == "Burst")
@@ -132,7 +200,7 @@ public partial class Flight
                     break;
                 case "Gauntlet":
                 case "Popper":
-                    r.rank[0] = 1;
+                    r.rank[0] = 4;
                     r.rank[2] = 3;
                     r.rank[15] = name == "Popper" ? 1 : 0;
                     r.charge = 51;
@@ -176,7 +244,7 @@ public partial class Flight
                 transform.position = V(r.x * .01f, 1.72f + r.y * .01f, r.z * .01f);
                 Array.Clear(sizes, 0, sizes.Length);
             }
-            yield return new WaitForSeconds(name == "Burst" ? .12f : .38f);
+            yield return new WaitForSeconds(name == "Burst" ? .12f : quickProof ? .095f : .38f);
             yield return new WaitForEndOfFrame();
             var image = ScreenCapture.CaptureScreenshotAsTexture();
             if (char.IsDigit(name[0]))
@@ -192,6 +260,40 @@ public partial class Flight
                 File.WriteAllBytes(Path.Combine(dir, name + ".png"), image.EncodeToPNG());
             Destroy(image);
         }
+        if (quickProof)
+        {
+            page = Page.Guide;
+            for (species = 0; species < Run.Count; species++)
+            {
+                for (form = 0; form < 4 + Run.WildCount(species); form++)
+                {
+                    yield return new WaitForEndOfFrame();
+                    if (form == 3)
+                        Capture(dir, "King" + species);
+                    if (form >= 4)
+                        Capture(dir, "Wild" + WildId);
+                }
+            }
+            species = form = 0;
+            page = Page.Shop;
+            journal = Journal.Read(File.ReadAllText(Path.Combine(dir, "Finale.run")));
+            factoryShop = false;
+            yield return new WaitForEndOfFrame();
+            Capture(dir, "FullShop");
+            factoryShop = true;
+            yield return new WaitForEndOfFrame();
+            Capture(dir, "FullFactory");
+            page = Page.Atlas;
+            for (selected = 0; selected < Run.Count; selected++)
+            {
+                yield return new WaitForEndOfFrame();
+                Capture(dir, "Map" + selected);
+            }
+            page = Page.Board;
+            yield return new WaitForEndOfFrame();
+            Capture(dir, "Clear");
+        }
+        orderProof = false;
         if (Directory.Exists(Path.Combine(dir, "bench")))
         {
             yield return MeasureCrowd(dir);

@@ -1,6 +1,10 @@
-# Fizzlift 1.2 playtest
+# Fizzlift 1.3 playtest
 
-All 43 command-driven campaigns earned the six crowns and reached the festival. The median finish took 27 shifts. Across 1,176 shifts, the pilots recorded 402,918 kills and shipped 2,134,537 bottles. The simulation ran 2,738,400 ticks at 20 Hz, equivalent to 38.03 hours of play. Menus and pauses are excluded.
+All 43 command-driven campaigns earned the six crowns and reached the festival. The median finish took 27 shifts. Across 1,179 shifts, the pilots recorded 416,529 kills and shipped 2,215,197 bottles. The simulation ran 2,751,360 ticks at 20 Hz, equivalent to 38.21 hours of play. Menus and pauses are excluded.
+
+## Twenty new enemies
+
+Every campaign pilot killed all 20 new enemies. They accounted for 208,853 kills. Zestwing appeared at the first stop and Durian Rex entered the rotation at the sixth. The [roster](README.md#the-new-arrivals) links to a portrait for each. The tests run a full movement cycle for each animal, check the wind-up, floor bounds, local kill credit and collected fruit, and reject ace or crown credit. The new animals change encounters without changing order targets, prices, or progression gates. The fastest finish moved from 25 shifts in version 1.2 to 24. The median stayed at 27.
 
 ## Reproduce the runs
 
@@ -8,26 +12,26 @@ Run `Tools/test.sh --sweep` for the full suite or `Tools/test.sh -v` for three c
 
 | Driver | Campaigns | Decisions | Shifts |
 |---|---:|---|---:|
-| Immediate | 1 | Every 50 ms, instant turns, always picks Turbo press | 28 |
-| Delayed | 21 | Every 200 ms, limited turns, aim error, varied perks | 25–28 |
-| Intermittent | 21 | Every 400 ms, larger aim error, skips one decision in five on average, picks Golden hour | 26–30 |
+| Immediate | 1 | Every 50 ms, instant turns, always picks Turbo press | 27 |
+| Delayed | 21 | Every 200 ms, limited turns, aim error, varied perks | 24–28 |
+| Intermittent | 21 | Every 400 ms, larger aim error, skips one decision in five on average, picks Golden hour | 27–30 |
 
-| Shifts to finish | 25 | 26 | 27 | 28 | 29 | 30 |
-|---|---:|---:|---:|---:|---:|---:|
-| Campaigns | 2 | 10 | 11 | 12 | 7 | 1 |
+| Shifts to finish | 24 | 25 | 26 | 27 | 28 | 29 | 30 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Campaigns | 1 | 3 | 8 | 10 | 9 | 10 | 2 |
 
-The quickest route to a kill can leave the line idle. In these runs the immediate pilot spent eight shifts at Lime Lagoon, where blends first matter. Some slower pilots finished sooner. All bought all 85 ranks and earned 17 or 18 stars. A useful human test is whether players notice the blend requirement and choose to alternate fruit on their own.
+The quickest route to a kill can leave the line idle. In these runs the immediate pilot spent seven shifts at Lime Lagoon, where blends first matter. Some slower pilots finished sooner. All bought all 85 ranks and earned 17 or 18 stars. A useful human test is whether players notice the blend requirement and choose to alternate fruit on their own.
 
 ## First trip and late pressure
 
-The campaign drivers made a sale after 12.45–16.40 seconds, enough for the first Thump upgrade at the break. A separate [walkthrough](Tools/Walkthrough.cs) limits turn speed and adds pauses to inspect the press. The second route deliberately misses the throw, recovers the crate and carries it in.
+The campaign drivers made a sale after 12.45–18.35 seconds, enough for the first Thump upgrade at the break. A separate [walkthrough](Tools/Walkthrough.cs) limits turn speed and adds pauses to inspect the press. The second route deliberately misses the throw, recovers the crate and carries it in.
 
 | First trip | Kill | Load | Take crate | Sale | Distance |
 |---|---:|---:|---:|---:|---:|
-| Guided, 160°/s | 9.65 s | 12.15 s | 18.35 s | 21.80 s | 53.30 m |
-| Slower, 80°/s | 17.10 s | 23.75 s | 36.70 s | 46.00 s | 61.19 m |
+| Guided, 160°/s | 9.15 s | 11.15 s | 17.25 s | 20.70 s | 50.65 m |
+| Slower, 80°/s | 17.40 s | 23.90 s | 36.80 s | 46.10 s | 60.51 m |
 
-The [gameplay clip](docs/art/hunt.mp4) replays the guided trip, then cuts to a 13.5-second Solar Summit sample with 105 kills, 45 carried fruit and 48 bottles shipped. The faster pace comes from purchased equipment and full lines. These tests measure reachability and pacing. They cannot establish how enjoyable the game feels to people.
+The [gameplay clip](docs/art/hunt.mp4) replays the guided trip, then cuts to a 13.5-second Solar Summit sample with 106 kills, 45 carried fruit and 54 bottles shipped. The faster pace comes from purchased equipment and full lines. These tests measure reachability and pacing. They cannot establish how enjoyable the game feels to people.
 
 ## Progress and saves
 
@@ -35,11 +39,11 @@ A stop requires the shipment, featured kills, blends where applicable, three ace
 
 The [rule tests](Tools/FactoryChecks.cs) cover gallery access, jumping, stamina, boundaries, throws, missed cargo, unpaid goods, night, multiple lines, delivery upgrades, bosses and save migration. Six idle shifts earned nothing. Holding actions in place for twelve shifts left the pilot at stop one. Buying during a shift, illegal inputs, early departure, truncated histories and a forged departure with a recomputed checksum were rejected. The suite also reloads completed campaigns and starts a harder season.
 
-[Journal](Game/Assets/Scripts/Core/Journal.cs) records commands, then reconstructs the economy and progress through the same rules on load. A checksum catches corruption. Two generated 1.0 saves are part of the tests. Six additional local 1.0 snapshots also loaded and replayed. The original rules remain frozen for imports. This is an offline, open-source game. Copying a legal replay, automating inputs or modifying the executable remains possible.
+[Journal](Game/Assets/Scripts/Core/Journal.cs) records commands, then reconstructs the economy and progress through the same rules on load. A checksum catches corruption. Two generated 1.0 saves are part of the tests. Six additional local 1.0 snapshots also loaded and replayed. The FL2 test uses the original first-shift command plus ten local saves from 1.2. The game replays those commands with the original roster before it enables the newcomers. A separate comparison against the 1.2 source matched balances, progress, player positions and all 168 enemy slots in each of the ten saves. Reopening a new FL3 save replays the same historical section first. This is an offline, open-source game. Copying a legal replay, automating inputs or modifying the executable remains possible.
 
 ## Fruit gore
 
-Five rounds on six species produced 30 visual revisions. Each round used the same camera and the same finishing hit. The proof player captured frames 6, 15, 35 and 99 at a simulated 60 fps to compare the initial impact, flight, landing and resting pose. The first pass split the bodies. The second added physical debris. The third added wet trails and pools. The fourth refined each interior and added stains to equipment. The fifth tuned the spray and collapse for each species and added press feedback.
+In version 1.2, five rounds on six species produced 30 visual revisions. Each round used the same camera and the same finishing hit. The proof player captured frames 6, 15, 35 and 99 at a simulated 60 fps to compare the initial impact, flight, landing and resting pose. The first pass split the bodies. The second added physical debris. The third added wet trails and pools. The fourth refined each interior and added stains to equipment. The fifth tuned the spray and collapse for each species and added press feedback.
 
 | Species | Pieces to look for | Motion |
 |---|---|---|
@@ -52,18 +56,31 @@ Five rounds on six species produced 30 visual revisions. Each round used the sam
 
 Run `Tools/pulp.sh` on macOS to reproduce the final pass. The proof build places a weakened target at a fixed distance. It checks a single kill, pickup and delivery with each setting, compares command histories and captures a night boss kill. The proof setup is excluded from release builds.
 
-`Tools/proof.sh` also replays the same 270 legal Solar Summit commands at three rendered frames per tick under each setting. All three runs gave 105 kills, 48 shipments and 12,390 coins. The 43-campaign test log matched the 1.1 run byte for byte.
+`Tools/proof.sh` also replays the same 270 legal Solar Summit commands at three rendered frames per tick under each setting. All three runs gave 106 kills, 54 bottles shipped and 15,672 coins. The 20 new models share the local juice color. Each has a distinct collapsed mesh and flying fragment. The proof also captured 20 final hits and checked that each pickup retained its identity.
 
 | Fruit gore | Frames | Median | 95th percentile | Peak effect quads |
 |---|---:|---:|---:|---:|
-| [Off](docs/art/Mode0.webp) | 810 | 17.13 ms | 18.60 ms | 0 |
-| [Light](docs/art/Mode1.webp) | 810 | 17.06 ms | 18.59 ms | 124 |
-| [Full](docs/art/Mode2.webp) | 810 | 17.19 ms | 18.61 ms | 833 |
+| [Off](docs/art/Mode0.webp) | 810 | 17.17 ms | 18.67 ms | 0 |
+| [Light](docs/art/Mode1.webp) | 810 | 17.16 ms | 18.75 ms | 126 |
+| [Full](docs/art/Mode2.webp) | 810 | 17.20 ms | 18.87 ms | 832 |
 
 These frame times include the frame limiter on the same Mac used below. They measure pacing at a 60 fps target and do not isolate the GPU cost of individual effects.
 
+## Thirty UI and model refinements
+
+| Passes | What changed |
+|---|---|
+| 1–5 | Wing emblem and 48 icons, type hierarchy, button feedback, save-aware title screen, WebGL loading and fullscreen controls |
+| 6–10 | Cash and kill totals, chain expiration, day and last-call clock, ace and shield display, direction chevrons |
+| 11–15 | Sprint and Burst gauges, freight counters, live orders with portraits, touch stick and actions, control prompts |
+| 16–20 | Rotatable field guide, route and stop portraits, upgrade rank and cost states, shift report with perks, pause screen with order progress |
+| 21–25 | Illustrated help, direct settings choices, end-of-season portraits, season confirmation, anatomy and skin detail across all six families |
+| 26–30 | Boss silhouettes and variants, glove and popper detailing, drones and freight pods, bottles and crate markings, press and dock details |
+
+The proof player rendered 44 creature views and the menus at 1440 × 900 on Mac and 1280 × 600 with the touch layout. The label measurement checks reported no overflows. Use `Tools/look.sh desktop` and `Tools/look.sh phone touch` for the captures, including all 20 new guide entries.
+
 ## Rendering and platform coverage
 
-`Tools/proof.sh` captures the six species, variants, bosses, ace equipment, first-person upgrades and representative game states on macOS. Its separate rendering test sets all equipment to maximum and uses Swarm call at Solar Summit. It holds the simulation and camera still while 143 live creatures animate. After 45 warm-up frames, 240 frames at 1440 × 900 on an Apple M5 Max measured 16.97 ms median and 18.58 ms at the 95th percentile with a 60 fps target. This measures a specific scene on one machine.
+`Tools/proof.sh` captures the original families, 20 new arrivals, variants, bosses, ace equipment, first-person upgrades and representative game states on macOS. Its separate rendering test sets all equipment to maximum and uses Swarm call at Solar Summit. It holds the simulation and camera still while 143 live creatures animate. After 45 warm-up frames, 240 frames at 1440 × 900 on an Apple M5 Max measured 17.15 ms median and 18.64 ms at the 95th percentile with a 60 fps target. This measures a specific scene on one machine.
 
 Chrome tests exercised the WebGL player with mouse, keyboard and emulated touch, including pause, reload and resume. The site was checked from 320 to 1920 pixels wide. Windows, Linux, Android and unsigned iOS were compiled and inspected as packages. Those platforms still need native playtesting.

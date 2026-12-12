@@ -1,5 +1,5 @@
 Shader "Fizzlift/Enamel" {
- Properties { _Tint("Tint",Color)=(1,1,1,1) _Flash("Flash",float)=0 _Wound("Stain",float)=0 _Mode("Kind",float)=0 }
+ Properties { _Tint("Tint",Color)=(1,1,1,1) _Flash("Flash",float)=0 _Wound("Stain",float)=0 _Species("Species",float)=0 _Mode("Kind",float)=0 }
  SubShader {
   Pass {
    CGPROGRAM
@@ -7,8 +7,9 @@ Shader "Fizzlift/Enamel" {
    #pragma fragment frag
    #pragma target 3.0
    #include "UnityCG.cginc"
-   struct app {float4 vertex:POSITION; float3 normal:NORMAL; fixed4 color:COLOR;};
-   struct v2f {float4 pos:SV_POSITION; float3 world:TEXCOORD0; float3 n:TEXCOORD1; fixed4 color:COLOR; float3 local:TEXCOORD2;};
+   // Keep the packed motion ID and its comparisons at full precision across GLES, Metal and Vulkan.
+   struct app {float4 vertex:POSITION; float3 normal:NORMAL; float4 color:COLOR;};
+   struct v2f {float4 pos:SV_POSITION; float3 world:TEXCOORD0; float3 n:TEXCOORD1; float4 color:COLOR; float3 local:TEXCOORD2;};
    sampler2D _Wear;
    // Per-instance walk cycle, wing beat, strain and inherited crest size.
    float4 _Pose;
@@ -16,7 +17,7 @@ Shader "Fizzlift/Enamel" {
      float sn,cs;sincos(radians,sn,cs);
      return float2(p.x*cs-p.y*sn,p.x*sn+p.y*cs);
    }
-   fixed4 _Tint; float _Flash,_Mode,_Night,_Wound;
+   float4 _Tint; float _Flash,_Mode,_Night,_Wound,_Species;
    float4 _Sky,_Haze,_Deck,_Route; float _PressCount;
    v2f vert(app v){
      if(_Mode==4){
@@ -48,6 +49,10 @@ Shader "Fizzlift/Enamel" {
        if(limb==7)pos.z-=_Pose.z*.139;
        if(limb==8)v.color.rgb*=1+_Pose.z*.431;
        if(limb==9)pos.xz*=1+_Pose.w*.047;
+       if(limb==10) {
+         float depth=saturate(-pos.y);
+         pos.xz+=depth*depth*float2(_Pose.x*.226,_Pose.y*.103);
+       }
        v.vertex.xyz=pos;
      }
      v2f o;o.local=v.vertex.xyz;o.pos=UnityObjectToClipPos(v.vertex);o.world=mul(unity_ObjectToWorld,v.vertex).xyz;
@@ -93,7 +98,7 @@ Shader "Fizzlift/Enamel" {
      float3 smoke=lerp(float3(.537,.639,.672),float3(.18,.305,.421),_Night);
      return lerp(col,smoke,1-exp2(-max(d-3.,0.)*.014));
    }
-   fixed4 frag(v2f i):SV_Target {
+   float4 frag(v2f i):SV_Target {
      float3 v=_WorldSpaceCameraPos-i.world;
      float distanceToView=length(v);
      v=normalize(v);
@@ -198,6 +203,21 @@ Shader "Fizzlift/Enamel" {
         float pith=step(.12,base.r+base.g+base.b);
         albedo*=1+pith*(.121*specks+.022*ridges+.166*(grit.g-.5));
         albedo+=.047*float3(1,.73,.46)*pith*specks*sun;
+        // Vary pore size and wax by species. Fade the small detail beyond the near group.
+        float nearDetail=1-smoothstep(3.,10.,distanceToView);
+        if(nearDetail>0. && pith>0.){
+          float2 peel=uv*float2(2.83,2.5);
+          float4 grain=tex2D(_Wear,peel+patina.rr*.031);
+          float wax=smoothstep(.48,.67,grain.a);
+          float pore=smoothstep(.64,.87,grain.g);
+          float valley=sin(uv.x*19.+grit.r*3.+sin(uv.y*24.));
+          float3 finish=1;
+          if(_Species<1.5)finish+=.121*wax-.194*pore+.039*valley;
+          else if(_Species<3.5)finish+=float3(.061,.094,.156)*(1.-wax)-.062*pore;
+          else if(_Species<4.5)finish+=.093*valley*grit.a+.054*wax;
+          else finish+=.131*(grain.r-.5)-.093*pore+.062*valley;
+          albedo*=lerp(float3(1,1,1),finish,nearDetail);
+        }
         incident=lerp(incident,float3(1.013,1.002,.967),.38);
      }
      if(_Mode==3){
@@ -215,7 +235,12 @@ Shader "Fizzlift/Enamel" {
      float cold=step(.944,base.g)*step(.818,base.b)*step(base.r,.82);
      col=lerp(col,float3(1,.96,.796),hot);
      col=lerp(col,float3(.584,1,.962),cold);
-     if(_Mode==4)col+=float3(.171,.134,.083)*rim*sun+float3(.085,.089,.039)*pow(saturate(dot(n,h)),79);
+     if(_Mode==4){
+        float lens=saturate(1.-abs(i.color.a*255.-8.));
+        col+=float3(.171,.134,.083)*rim*sun+float3(.085,.089,.039)*pow(saturate(dot(n,h)),79);
+        col+=lens*(float3(.37,.46,.51)*pow(saturate(dot(n,normalize(v+float3(.53,.32,-.84)))),42)+strip*.206);
+        col+=float3(.081,.164,.191)*rim*max(0.,dot(n,float3(.62,.39,-.26)));
+     }
      if(_Mode==3)col+=float3(.107,.125,.129)*rim+float3(.075,.071,.06)*pow(saturate(dot(n,h)),51);
      if(_Wound>0.){
         float2 pos=(i.local.xz+float2(.32,.77)*i.local.y)*(_Mode==3?3.2:.879);

@@ -27,7 +27,7 @@ public partial class Flight : MonoBehaviour
     string notice = "", saveMessage = "";
     bool motion = true, simple, eco, showGuide = true, dirty, heldPulse;
     int perk, selected, launchFrame;
-    static bool Mobile => Application.isMobilePlatform || Input.touchSupported && Input.touchCount > 0;
+    bool Mobile => touchProof || Application.isMobilePlatform || Input.touchSupported && Input.touchCount > 0;
     const string Key = "flight1";
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Launch()
@@ -111,6 +111,7 @@ public partial class Flight : MonoBehaviour
     void SetPage(Page p)
     {
         page = p;
+        showOrder = false;
         acc = 0;
         Cursor.lockState = p == Page.Play && !Mobile ? CursorLockMode.Locked : CursorLockMode.None;
         Cursor.visible = p != Page.Play || Mobile;
@@ -216,6 +217,11 @@ public partial class Flight : MonoBehaviour
                     SetPage(Page.Pause);
                     return;
                 }
+                if (p.x < 292 && p.y < 105)
+                {
+                    showOrder = !showOrder;
+                    continue;
+                }
                 if (p.x < W * .41f && leftId < 0)
                 {
                     origin = p;
@@ -276,11 +282,11 @@ public partial class Flight : MonoBehaviour
         if (page == Page.Guide)
         {
             if (Input.GetKeyDown(KeyCode.RightArrow))
-                species = (species + 1) % 6;
+                TurnPage(1);
             if (Input.GetKeyDown(KeyCode.LeftArrow))
-                species = (species + 5) % 6;
+                TurnPage(-1);
             if (Input.GetKeyDown(KeyCode.Tab))
-                form = (form + 1) % 4;
+                form = (form + 1) % (4 + Run.WildCount(species));
             return;
         }
         if (page != Page.Play)

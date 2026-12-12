@@ -68,6 +68,7 @@ exec(compile((root/'forms.py').read_text(),str(root/'forms.py'),'exec'))
 # Each of the six species has a distinct rig and silhouette.
 exec(compile((root/'orchard.py').read_text(),str(root/'orchard.py'),'exec'))
 exec(compile((root/'pulp.py').read_text(),str(root/'pulp.py'),'exec'))
+exec(compile((root/'wild.py').read_text(),str(root/'wild.py'),'exec'))
 for k,c in enumerate(flavors):
     d=shades[k]
     start('core'+str(k))
@@ -285,6 +286,7 @@ for key,words in [('arrive','ARRIVALS'),('supply','FRUIT FREIGHT'),('dispatch','
     finish((0,0,0),'EEE9D6',(90,0,0))
 exec(compile((root/'equipment.py').read_text(),str(root/'equipment.py'),'exec'))
 exec(compile((root/'platform.py').read_text(),str(root/'platform.py'),'exec'))
+exec(compile((root/'works.py').read_text(),str(root/'works.py'),'exec'))
 start('balloon')
 for i in range(12):
     a=i*pi/6;ball(1.47*sin(a),.07,1.47*cos(a),1.57,4.66,1.57,milk if i%2 else red)

@@ -191,8 +191,70 @@ internal static class FactoryChecks
                 Check(File.ReadAllText(file));
         Console.WriteLine($"Migrated and replayed {files} legacy saves.");
     }
+    static void Shipments()
+    {
+        // A fixed FL2 prefix containing the original first shift command.
+        var j = Journal.Read("FL2.783E2392.Em7cAQ==|");
+        Require(j != null && j.run.Playing && j.run.day == 1, "old manifest");
+        for (int n = 0; n < 165; n++)
+            Require(j.Input(0, 360, 0), "resumed command");
+        var copy = Journal.Read(j.Encode()).run;
+        Require(copy.mobs.Any(m => m.Live && m.wild > 0) && copy.mobs.SequenceEqual(j.run.mobs),
+                "new arrivals after import");
+        int imported = 1;
+        if (Directory.Exists("Local/v2"))
+            foreach (string path in Directory.GetFiles("Local/v2", "*.run"))
+            {
+                var save = Journal.Read(File.ReadAllText(path));
+                Require(save != null, "FL2 import");
+                var a = save.run;
+                var b = Journal.Read(save.Encode()).run;
+                Require(a.won == b.won && a.score == b.score && a.mobs.SequenceEqual(b.mobs) &&
+                            a.totalKills == b.totalKills && a.rank.SequenceEqual(b.rank) &&
+                            a.bag.SequenceEqual(b.bag) && a.totalSold == b.totalSold,
+                        "mixed roster journal");
+                imported++;
+            }
+        Require(Run.Wild.Length == 21 && Run.Wild.Skip(1).Select(a => a.name).Distinct().Count() == 20,
+                "new species");
+        for (int k = 0; k < Run.Count; k++)
+            for (int n = Run.FirstWild[k]; n < Run.FirstWild[k + 1]; n++)
+            {
+                var r = new Run { stage = k };
+                r.Begin(0);
+                for (int i = 1; i < Run.Max; i++)
+                    r.mobs[i].wait = -1;
+                r.x = 153;
+                r.z = 912;
+                ref var m = ref r.mobs[0];
+                m.x = 931;
+                m.z = 1402;
+                m.turn = 1;
+                m.wild = n;
+                int seen = 0;
+                bool tell = false;
+                for (int i = 0; i < 170; i++)
+                {
+                    Sim(r, 1);
+                    seen |= 1 << m.beat;
+                    tell |= m.Tell;
+                    Require(m.x >= -2380 && m.x <= 2380 && m.z >= 308 && m.z <= 2020, "hunting floor bounds");
+                }
+                Require(tell && seen == (1 << Run.Wild[n].steps.Length) - 1, "full maneuver");
+                m.x = r.x;
+                m.z = r.z + 144;
+                m.hp = 1;
+                m.vx = m.vz = 0;
+                Sim(r, 2, 360, Run.Attack | Run.Vacuum);
+                Require(r.featured == 1 && r.totalKills == 1 && r.stamps == 0 && !r.crowned && r.bag.Count == 1 &&
+                            r.bag[0].wild == n && r.bag[0].kind == k,
+                        "new arrival yield");
+            }
+        Console.WriteLine($"Replayed {imported} FL2 saves. Checked 20 movement cycles, local kills and pickups.");
+    }
     public static void Check()
     {
+        Shipments();
         Gallery();
         Freight();
         Gates();

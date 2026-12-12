@@ -5,8 +5,8 @@ namespace Fizzlift
 {
 public partial class Flight
 {
-    static readonly Color Ink = C("101D21"), Mid = C("26353A"), Dim = C("526363"), Paper = C("E8E5D7"),
-                          Yellow = C("FFB331"), Poppy = C("C14B31"), Mint = C("68C2AE"), Blue = C("205D61");
+    static readonly Color Ink = C("0E2025"), Mid = C("253D42"), Dim = C("425657"), Paper = C("EEEBDD"),
+                          Yellow = C("FFB533"), Poppy = C("C14B31"), Mint = C("7CD1BC"), Blue = C("205D61");
     static readonly Color White = Color.white, Shade = new Color(.021f, .053f, .061f, .793f),
                           Soft = new Color(.021f, .043f, .051f, .31f);
     const TextAnchor L = TextAnchor.MiddleLeft, R = TextAnchor.MiddleRight, M = TextAnchor.MiddleCenter;
@@ -17,11 +17,12 @@ public partial class Flight
     Rect safe;
     void LoadType()
     {
+        marks = Resources.Load<Texture2D>("Marks");
         titleFade = new Texture2D(256, 1, TextureFormat.RGBA32, false);
         titleFade.wrapMode = TextureWrapMode.Clamp;
         for (int i = 0; i < 256; i++)
-            titleFade.SetPixel(i, 0,
-                               new Color(.027f, .059f, .067f, .953f * (1 - Mathf.SmoothStep(0, 1, i / 164f))));
+            titleFade.SetPixel(
+                i, 0, new Color(.027f, .059f, .067f, .953f * (1 - Mathf.SmoothStep(0, 1, (i - 47) / 141f))));
         titleFade.Apply();
         displayFont = Resources.Load<Font>("Type/Display");
         bold = Resources.Load<Font>("Type/Heavy");
@@ -31,7 +32,9 @@ public partial class Flight
     {
         safe = Screen.safeArea;
         safe.y = Screen.height - safe.yMax;
-        scale = Mathf.Min(safe.width / 1210f, safe.height / 720f);
+        bool sheet = Mobile && page != Page.Play && page != Page.Guide && page != Page.Title;
+        scale = sheet ? Mathf.Min(safe.width / 1146f, safe.height / 664f)
+                      : Mathf.Min(safe.width / 1210f, safe.height / 720f);
         W = safe.width / scale;
         H = safe.height / scale;
     }
@@ -40,14 +43,12 @@ public partial class Flight
         if (w <= 0 || h <= 0)
             return;
         GUI.DrawTexture(new Rect(x, y, w, h), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, c, 0,
-                        Mathf.Min(Mathf.Min(radius, 4), Mathf.Min(w, h) * .5f));
+                        Mathf.Min(radius, Mathf.Min(w, h) * .5f));
     }
-    void Card(float x, float y, float w, float h, Color c, float round = 19, float depth = 6)
+    void Card(float x, float y, float w, float h, Color c, float round = 6, float depth = 3)
     {
-        RectFill(x, y + 2, w, h, Soft, 4);
-        RectFill(x, y, w, h, c, 4);
-        if (page == Page.Play && w > 151)
-            RectFill(x, y, 3, h, c == Ink ? Yellow : Ink);
+        RectFill(x, y + depth, w, h, Soft, round);
+        RectFill(x, y, w, h, c, round);
     }
     void Txt(string s, float x, float y, float w, float h, int size, Color c, TextAnchor align = M,
              Font font = null, bool wrap = false)
@@ -62,6 +63,9 @@ public partial class Flight
         type.alignment = align;
         type.normal.textColor = c;
         type.wordWrap = wrap;
+#if FIZZ_PROOF && UNITY_STANDALONE
+        CheckText(s, w, h, wrap);
+#endif
         GUI.Label(new Rect(x, y, w, h), s, type);
     }
     void Note(string s, float x, float y, float w, float h, int size, Color c,
@@ -78,11 +82,10 @@ public partial class Flight
         Rect box = new Rect(x, y, w, h);
         bool hover = enabled && !Mobile && box.Contains(Event.current.mousePosition);
         bool down = hover && Input.GetMouseButton(0);
-        y += down ? 2 : hover ? -1 : 0;
-        Card(x, y, w, h, hover ? Color.Lerp(color, White, .22f) : color, Mathf.Min(h * .36f, 19), down ? 1 : 5);
-        if (color == White || color == Paper || color == Mint)
-            RectFill(x, y + h - 2, w, 2, Soft);
-        Txt(label, x + 1, y - 1, w - 2, h, size, color == Mid || color == Blue || color == Poppy ? White : Ink);
+        y += down ? 3 : hover ? -1 : 0;
+        PaintButton(x, y, w, h, color, hover, down, enabled);
+        Txt(label, x + 2, y - 1, w - 4, h, size,
+            color == Mid || color == Blue || color == Poppy || color == Ink || color == Dusk ? Frost : Ink);
         return enabled && GUI.Button(box, GUIContent.none, GUIStyle.none);
     }
     void Meter(float x, float y, float w, float h, float fill, Color c)
@@ -96,14 +99,12 @@ public partial class Flight
     {
         var old = GUI.matrix;
         GUIUtility.ScaleAroundPivot(new Vector2(factor, factor), new Vector2(x, y));
-        RectFill(x + 4, y + 38, 32, 4, Yellow);
-        RectFill(x + 4, y + 48, 32, 4, Yellow);
-        Txt("AIRBORNE BOTTLING WORKS", x + 48, y + 29, 391, 32, 18, Paper, L, bold);
-        Txt("FIZZLIFT", x - 3, y + 39, 539, 173, 139, Paper, L);
-        RectFill(x + 7, y + 211, 317, 2, new Color(1, 1, 1, .36f));
-        for (int i = 0; i < 6; i++)
-            RectFill(x + 340 + i * 11, y + 206, 6, 11, Yellow);
-        Txt("OPERATIONS     /     " + Application.version, x + 7, y + 222, 336, 27, 15, Mint, L, book);
+        Wings(x + 41, y + 39, 34, Yellow);
+        Txt("AIRBORNE BOTTLING WORKS", x + 97, y + 17, 346, 42, 20, Cool, L, bold);
+        Txt("FIZZLIFT", x - 2, y + 33, 545, 173, 138, Deep, L);
+        Txt("FIZZLIFT", x - 5, y + 26, 545, 173, 138, Frost, L);
+        RectFill(x + 4, y + 198, 354, 3, Yellow);
+        Slashes(x + 373, y + 192, 6, Yellow, 15);
         GUI.matrix = old;
     }
     void Title()
@@ -113,27 +114,39 @@ public partial class Flight
         float x = W * .216f - 168, y = H * .5f - 298;
         Wordmark(x, y, 1);
 
-        float a = x + 5, b = y + 299;
-        if (Button(r.won ? "FLIGHT REPORT" : r.day > 0 ? "CONTINUE" : "START HUNT", a, b, 336, 76, Yellow, 38))
+        float a = x + 4, b = y + 288;
+        int k = r.stage;
+        Icon(Sign.Route, a, y + 222, 25, Mint);
+        Txt(r.won ? "ROUTE COMPLETE" : ("0" + (k + 1) + "   /   " + Run.Places[k].ToUpperInvariant()), a + 36,
+            y + 215, 301, 39, 20, Paper, L, bold);
+        if (r.day > 0 && !r.won)
+            Txt("SHIFT " + r.day, a + 265, y + 215, 115, 39, 20, Mint, R, bold);
+        if (ActionButton(Sign.Play,
+                         r.won       ? "FLIGHT REPORT"
+                         : r.day > 0 ? "CONTINUE"
+                                     : "START HUNT",
+                         a, b, 382, 75, Yellow, 36, true))
             Continue();
-        if (Button("HOW TO PLAY", a, b + 92, 336, 58, Paper, 25))
+        if (ActionButton(Sign.Book, "HOW TO PLAY", a, b + 90, 382, 58, Paper, 24, true))
         {
             previous = page;
             SetPage(Page.Help);
         }
-        if (Button("FIELD GUIDE", a, b + 165, 181, 58, Mint, 22))
+        if (ActionButton(Sign.Target, "FIELD GUIDE", a, b + 162, 195, 58, Dusk, 22))
         {
-            species = r.stage;
+            species = k;
             form = 0;
+            ResetGuide();
             SetPage(Page.Guide);
         }
-        if (Button("SETTINGS", a + 191, b + 165, 145, 58, Mid, 22))
+        if (ActionButton(Sign.Adjust, "SETTINGS", a + 207, b + 162, 175, 58, Dusk, 22))
         {
             previous = page;
             SetPage(Page.Settings);
         }
+        Txt("FIZZLIFT   /   V" + Application.version, a, y + 544, 304, 32, 16, Steel, L, bold);
         if (Application.platform != RuntimePlatform.WebGLPlayer && !Mobile &&
-            Button("QUIT", W - 131, H - 76, 105, 46, Mid, 19))
+            ActionButton(Sign.Exit, "QUIT", W - 145, H - 76, 118, 46, Mid, 19))
             Application.Quit();
     }
     void OnGUI()
@@ -170,44 +183,97 @@ public partial class Flight
             Stroke(saveMessage, 0, H - 38, W, 30, 20, White);
         GUI.matrix = Matrix4x4.identity;
     }
+    bool showOrder;
+    void OrderCard(float x, float y)
+    {
+        Card(x, y, 322, 270, Ink);
+        PrintFruit(r.stage, x + 226, y - 12, 96);
+        Txt("FLIGHT ORDER", x + 17, y + 7, 217, 27, 16, Mint, L, bold);
+        Txt(Run.Places[r.stage], x + 17, y + 30, 219, 39, 26, Frost, L);
+        RectFill(x + 16, y + 73, 290, 1, LineColor);
+        for (int i = 0; i < 5; i++)
+        {
+            int done = i == 0      ? r.shipped
+                       : i == 1    ? r.featured
+                       : i == 2    ? r.mixed
+                       : i == 3    ? r.stamps
+                       : r.crowned ? 1
+                                   : 0;
+            int need = i == 0 ? r.Order : i == 1 ? r.Hunt : i == 2 ? r.Mix : i == 3 ? 3 : 1;
+            var label = i == 0   ? "Shipped"
+                        : i == 1 ? "Local kills"
+                        : i == 2 ? "Blends"
+                        : i == 3 ? "Aces"
+                                 : "Crown";
+            float b = y + 81 + i * 36;
+            bool complete = done >= need;
+            Icon(complete ? Sign.Done
+                 : i == 0 ? Sign.Bottle
+                 : i == 1 ? Sign.Kill
+                 : i == 2 ? Sign.Flask
+                 : i == 3 ? Sign.Target
+                          : Sign.Crown,
+                 x + 16, b + 6, 20, complete ? Mint : Warm);
+            Txt(label, x + 46, b, 129, 32, 19, Frost, L, bold);
+            Txt(need == 0                ? "N/A"
+                : i == 4 && !r.Qualified ? "LOCKED"
+                : complete               ? "DONE"
+                                         : Num(done) + " / " + Num(need),
+                x + 163, b, 141, 32, 19, complete ? Mint : Paper, R);
+        }
+    }
     void Hud()
     {
         float mid = W / 2, cy = H / 2;
-        int seconds = (Math.Max(0, r.left - (r.Night ? 0 : Run.LastCall)) + 19) / 20;
+        int ticks = Math.Max(0, r.left - (r.Night ? 0 : Run.LastCall));
+        int seconds = (ticks + 19) / 20;
         float right = W - (Mobile ? 101 : 21);
-        Card(18, 18, 186, 53, Ink, 18, 2);
-        Txt("$", 33, 17, 28, 51, 26, Yellow);
-        Txt(Num(r.score), 63, 17, 126, 53, r.score > 999999 ? 21 : 27, Paper, L);
-        Card(right - 182, 18, 182, 53, Ink, 18, 2);
-        Txt(r.Night ? "NIGHT" : "DAY " + r.day, right - 173, 18, 80, 50, 18, r.Night ? Mint : Yellow);
-        Txt((seconds / 60) + ":" + (seconds % 60).ToString("00"), right - 102, 16, 98, 53, 31,
-            r.Frenzy || r.Night ? Yellow : Paper);
-        if (r.combo > 1)
-            Stroke("x" + r.combo + "  CHAIN", 20, 81, 167, 34, 23, Yellow, 3);
-        if (sale > 0)
-            Stroke("+$" + Num(salePrice) + (lastBlend > 0 ? "  BLEND" : ""), 202, 23, 167, 40, 25, Yellow, 3);
-        if (Input.GetKey(KeyCode.Tab))
+        bool order = orderProof || showOrder || Input.GetKey(KeyCode.Tab);
+        Card(20, 18, 263, 64, Ink);
+        Icon(Sign.Coin, 33, 34, 32, Yellow);
+        Txt(Num(r.score), 74, 17, 113, 63, r.score > 99999999 ? 18 : r.score > 999999 ? 22 : 28, Frost, L);
+        RectFill(190, 31, 2, 37, LineColor);
+        Icon(Sign.Kill, 203, 36, 25, Mint);
+        Txt(Num(r.todayKills), 229, 17, 50, 63, r.todayKills >= 1000 ? 18 : 24, Paper);
+        if (Mobile)
+            RectFill(34, 78, 232, 3, order ? Yellow : Blue);
+        Card(right - 221, 18, 221, 64, Ink);
+        var accent = r.Night ? Mint : r.Frenzy ? C("FF8664") : Yellow;
+        Icon(r.Night ? Sign.Moon : Sign.Day, right - 207, 33, 27, accent);
+        Txt(r.Night ? "NIGHT" : "DAY " + r.day, right - 171, 17, 87, 57, 21, accent, L);
+        Txt((seconds / 60) + ":" + (seconds % 60).ToString("00"), right - 102, 15, 85, 59, 32,
+            seconds <= 10 ? Warm : Frost, R);
+        RectFill(right - 206, 69, 191, 4, LineColor);
+        RectFill(right - 206, 69, 191 * ticks / (float)(r.Night ? Run.LastCall : r.ShiftLength - Run.LastCall), 4,
+                 accent);
+        if (order)
+            OrderCard(20, 94);
+        else
         {
-            Card(20, 124, 257, 235, Paper, 19, 4);
-            Txt(Run.Places[r.stage], 32, 134, 230, 37, 25, Ink);
-            string[] goals = { "Shipped", Run.Fruit[r.stage] + " kills", "Blends", "Aces", "Crown" };
-            int[] need = { r.Order, r.Hunt, r.Mix, 3, 1 },
-                  done = { r.shipped, r.featured, r.mixed, r.stamps, r.crowned ? 1 : 0 };
-            for (int i = 0; i < 5; i++)
+            if (r.combo > 1)
             {
-                Txt(goals[i], 38, 172 + i * 34, 112, 32, 17, Ink, L, bold);
-                Txt(done[i] + "/" + need[i], 136, 172 + i * 34, 119, 32, 18, done[i] >= need[i] ? Blue : Ink, R);
+                Card(20, 94, 149, 40, Ink);
+                Icon(Sign.Link, 31, 103, 22, Yellow);
+                Txt("x" + r.combo + "  CHAIN", 61, 94, 103, 39, 19, Warm, L);
+                RectFill(25, 131, 139 * Mathf.Clamp01(r.streak / 58f), 3, Yellow);
             }
+            if (sale > 0)
+                Stroke("+$" + Num(salePrice) + (lastBlend > 0 ? "  BLEND" : ""), r.combo > 1 ? 172 : 20, 93, 148,
+                       40, 22, Yellow, 3);
         }
         if (r.BossHunt || r.AceHunt)
         {
             int id = r.BossHunt ? r.BossSlot : r.AceSlot;
             var m = r.mobs[id];
-            Stroke(r.guard > 0  ? "BREAK SHIELD   /   " + r.guard + " KILLS"
-                   : r.BossHunt ? Run.Kings[r.stage]
-                                : Run.Aces[r.AceKind] + " Ace",
-                   mid - 158, 20, 316, 34, 25, Paper);
-            Meter(mid - 139, 56, 278, 17, (float)m.hp / m.full, Poppy);
+            Card(mid - 182, 18, 364, 69, Ink);
+            Icon(r.guard > 0 ? Sign.Lock : r.BossHunt ? Sign.Crown : Sign.Target, mid - 166, 30, 30, Yellow);
+            Txt(r.guard > 0  ? "BREAK SHIELD   /   " + r.guard + " KILLS"
+                : r.BossHunt ? Run.Kings[r.stage]
+                             : Run.Aces[r.AceKind] + " Ace",
+                mid - 122, 20, 269, 42, 23, Paper, L);
+            Txt(Mathf.CeilToInt(m.hp * 100f / m.full) + "%", mid + 94, 24, 70, 37, 19, Mint, R, bold);
+            RectFill(mid - 165, 65, 330, 9, LineColor, 3);
+            RectFill(mid - 165, 65, 330 * m.hp / (float)m.full, 9, r.guard > 0 ? Mint : C("EA6F44"), 3);
             Marker(positions[id] + Vector3.up * sizes[id] * 1.68f, "HUNT", Poppy, 90);
         }
         // Crosshair and focused monster health.
@@ -229,55 +295,90 @@ public partial class Flight
         {
             var m = r.mobs[r.focus];
             Meter(mid - 42, cy + 32, 84, 12, m.hp / (float)m.full, Poppy);
+            if (m.wild != 0 && showGuide)
+            {
+                RectFill(mid - 72, cy + 49, 144, 27, Shade, 5);
+                Txt(Run.Wild[m.wild].name, mid - 70, cy + 48, 140, 28, 17, m.Tell ? Yellow : Frost, M, bold);
+            }
         }
         string tip = TaskCue(locked);
         if (noticeTime > 0)
             tip = notice;
         if (tip != "")
         {
-            float y = H - (Mobile ? 142 : 104);
-            float w = Mathf.Clamp(tip.Length * 10.1f + 32, 204, 598);
-            RectFill(mid - w / 2, y, w, 40, Shade, 17);
-            Txt(tip, mid - w / 2, y, w, 40, 17, Paper, M, book);
+            float y = H - (Mobile ? 137 : 109);
+            float w = Mathf.Clamp(tip.Length * 9.6f + 54, 212, Mobile ? W - 670 : 580);
+            RectFill(mid - w / 2, y, w, 42, Shade, 6);
+            Txt(tip, mid - w / 2 + 10, y, w - 20, 42, 19, Frost, M, bold);
         }
-        float bx = Mobile ? mid - 226 : 22;
-        float by = H - 74;
-        Card(bx, by, 206, 54, Ink, 16, 2);
-        Txt("SPRINT", bx + 14, by + 2, 88, 26, 15, Paper, L);
-        Txt(r.charge == 100 ? (Mobile ? "BURST!" : "R   BURST!") : "BURST  " + r.charge + "%", bx + 85, by + 2,
-            106, 26, 15, Yellow, R);
-        Meter(bx + 10, by + 23, 186, 19, (float)r.stamina / r.MaxStamina, Mint);
-        float sx = Mobile ? mid + 2 : W - 254;
-        Card(sx, by, 232, 54, Ink, 16, 2);
-        string item = r.carried.count > 0 ? "CRATE  " + r.carried.count
-                      : r.bag.Count > 0   ? "BAG  " + r.bag.Count + "/" + r.Capacity
-                      : r.Ready > 0       ? "READY  " + r.Ready
-                                          : "PRESS  " + (r.Queued + r.Transit);
-        Txt(item, sx + 14, by, 105, 52, 18, Mint, L);
-        Txt("SOLD  " + Num(r.todaySold), sx + 99, by, 119, 52, 18, Paper, R);
+        float bx = Mobile ? mid - 239 : 20, by = H - 92;
+        Card(bx, by, 229, 73, Ink);
+        void Ability(Sign id, string title, float pct, float dy, Color color)
+        {
+            Icon(id, bx + 12, by + dy + 1, 23, color);
+            Txt(title, bx + 44, by + dy - 1, 75, 27, 16, Paper, L, bold);
+            RectFill(bx + 107, by + dy + 9, 107, 7, LineColor, 2);
+            RectFill(bx + 107, by + dy + 9, 107 * pct, 7, color, 2);
+        }
+        Ability(Sign.Skate, "SPRINT", r.stamina / (float)r.MaxStamina, 9, Mint);
+        Ability(Sign.Bolt, r.charge == 100 && !Mobile ? "R  BURST" : "BURST", r.charge * .01f, 40, Yellow);
+        float sx = Mobile ? mid + 1 : W - 262;
+        Card(sx, by, 242, 73, Ink);
+        bool crate = r.carried.count > 0, bag = r.bag.Count > 0, ready = r.Ready > 0;
+        Icon(crate || !bag && ready ? Sign.Case : bag ? Sign.Bag : Sign.Factory, sx + 10, by + 19, 31, Mint);
+        Txt(crate   ? "CRATE"
+            : bag   ? "BAG"
+            : ready ? "READY"
+                    : "PRESS",
+            sx + 49, by + 7, 83, 25, 16, Mint, L, bold);
+        Txt(crate   ? Num(r.carried.count)
+            : bag   ? r.bag.Count + "/" + r.Capacity
+            : ready ? Num(r.Ready)
+                    : Num(r.Queued + r.Transit),
+            sx + 48, by + 27, 83, 38, 25, Paper, L);
+        RectFill(sx + 120, by + 13, 2, 47, LineColor);
+        Icon(Sign.Bottle, sx + 129, by + 20, 30, Yellow);
+        Txt("SOLD", sx + 165, by + 7, 73, 25, 16, Warm, L, bold);
+        Txt(Num(r.todaySold), sx + 165, by + 27, 75, 38, r.todaySold >= 10000 ? 20 : 25, Paper, L);
         if (!Mobile && showGuide)
         {
-            RectFill(mid - 118, H - 56, 236, 26, Shade);
-            Txt("TAB    Order       /       P    Pause", mid - 144, H - 57, 288, 28, 15, Paper, M, bold);
+            RectFill(mid - 125, H - 58, 250, 34, Shade, 5);
+            RectFill(mid - 118, H - 53, 43, 24, Paper, 3);
+            Txt("TAB", mid - 118, H - 54, 43, 25, 16, Ink);
+            Txt("Order", mid - 65, H - 59, 69, 35, 17, Paper, L, bold);
+            RectFill(mid + 11, H - 53, 26, 24, Paper, 3);
+            Txt("P", mid + 11, H - 54, 26, 25, 16, Ink);
+            Txt("Pause", mid + 47, H - 59, 65, 35, 17, Paper, L, bold);
         }
         if (Mobile)
+            TouchHud();
+    }
+    void TouchHud()
+    {
+        var stick = leftId < 0 ? new Vector2(143, H - 139) : origin;
+        RectFill(stick.x - 79, stick.y - 79, 158, 158, new Color(1, 1, 1, .33f), 79);
+        RectFill(stick.x - 75, stick.y - 75, 150, 150, Shade, 75);
+        Icon(Sign.Jump, stick.x - 14, stick.y - 66, 28, touchMove.magnitude > .88f ? Yellow : Steel);
+        var knob = stick + touchMove * 58;
+        RectFill(knob.x - 34, knob.y - 34, 68, 68, Paper, 34);
+        RectFill(knob.x - 25, knob.y - 25, 50, 50, Steel, 25);
+        void Pad(float a, float b, int d, string label, Sign sign, Color c, bool down = false)
         {
-            var stick = leftId < 0 ? new Vector2(143, H - 139) : origin;
-            RectFill(stick.x - 78, stick.y - 78, 156, 156, Shade, 80);
-            var knob = stick + touchMove * 58;
-            RectFill(knob.x - 36, knob.y - 36, 72, 72, Paper, 38);
-            void Pad(float a, float b, int d, string text, Color c)
-            {
-                Card(a, b, d, d, c, d / 2, 3);
-                Txt(text, a, b, d, d, d > 108 ? 28 : 20, Ink);
-            }
-            Pad(W - 155, H - 153, 124, r.HasPopper ? "POP" : "HIT", Poppy);
-            Pad(W - 291, H - 145, 112, "GRAB", Mint);
-            Pad(W - 125, H - 266, 90, r.charge == 100 ? "BURST" : r.charge + "%", Yellow);
-            Pad(W - 218, H - 253, 76, "JUMP", Paper);
-            Pad(W - 316, H - 253, 76, "TOSS", Mint);
-            Pad(W - 83, 24, 59, "II", Paper);
+            float size = d * .4f;
+            RectFill(a - 4, b - 4, d + 8, d + 8, Shade, d);
+            RectFill(a, b, d, d, down ? White : c, d);
+            Icon(sign, a + (d - size) * .5f, b + d * .133f, size, Ink);
+            Txt(label, a, b + d * .534f, d, d * .314f, d > 108 ? 24 : 18, Ink);
         }
+        Pad(W - 155, H - 153, 124, r.HasPopper ? "POP" : "HIT", r.HasPopper ? Sign.Popper : Sign.Glove,
+            C("F18459"), touchAttack);
+        Pad(W - 291, H - 145, 112, "GRAB", Sign.Bag, Mint, touchSuck);
+        Pad(W - 125, H - 266, 90, r.charge == 100 ? "BURST" : r.charge + "%", Sign.Bolt,
+            r.charge == 100 ? Yellow : Warm);
+        Pad(W - 218, H - 253, 76, "JUMP", Sign.Jump, Paper);
+        Pad(W - 316, H - 253, 76, "TOSS", Sign.Toss, Mint);
+        Card(W - 83, 21, 59, 59, Ink, 12);
+        Icon(Sign.Pause, W - 69, 35, 31, Paper);
     }
     string TaskCue(bool locked)
     {
@@ -380,12 +481,17 @@ public partial class Flight
             bool left = Vector3.Dot(p - transform.position, transform.right) < 0;
             x = left ? 79 : W - 79;
             y = H * .44f + (text == "HUNT" ? -55 : 0);
-            text = left ? "< " + text : text + " >";
+            w += 22;
         }
         y = Mathf.Clamp(y, 167, H - 229);
-        RectFill(x - w / 2, y - 16, w, 32, Ink, 3);
-        RectFill(x - w / 2, y - 16, 3, 32, color);
-        Txt(text, x - w / 2, y - 17, w, 32, 17, Paper);
+        if ((orderProof || showOrder || Input.GetKey(KeyCode.Tab)) && x < 370 && y < 390)
+            y = 393;
+        RectFill(x - w / 2, y - 17, w, 34, Ink, 5);
+        RectFill(x - w / 2 + 5, y + 14, w - 10, 3, color);
+        if (off)
+            Icon(x < W * .5f ? Sign.Prev : Sign.Next, x < W * .5f ? x - w / 2 + 3 : x + w / 2 - 23, y - 11, 20,
+                 Yellow);
+        Txt(text, x - w / 2 + (off ? (x < W * .5f ? 7 : -7) : 0), y - 19, w, 34, 18, Paper);
     }
 }
 }

@@ -1,6 +1,6 @@
 # Fizzlift
 
-**[Play in your browser](https://nearbycoder.github.io/fizzlift/play/) · [Game site](https://nearbycoder.github.io/fizzlift/) · [Download 1.2.0](https://github.com/nearbycoder/fizzlift/releases/tag/v1.2.0) · [Playtest report](PLAYTEST.md)**
+**[Play in your browser](https://nearbycoder.github.io/fizzlift/play/) · [Game site](https://nearbycoder.github.io/fizzlift/) · [Download 1.3.0](https://github.com/nearbycoder/fizzlift/releases/tag/v1.3.0) · [Playtest report](PLAYTEST.md)**
 
 ![Big Zest and the rest of the incoming freight](docs/art/Hero.webp)
 
@@ -27,19 +27,38 @@ Kill mutant fruit and keep an airborne soda factory running. You start with a pa
 | Pause and save | P or Escape | II |
 | Workshop | Tab between shifts | Upgrades |
 
-Hold Tab during a hunt for live orders. Open the Field Guide from the title screen to inspect all 18 regular forms and six bosses. Use the arrows to change species and Tab to cycle forms, or select them directly.
+Hold Tab during a hunt for live orders. On touchscreens, tap the cash counter to toggle the order. Pausing also opens the order alongside the save controls. Open the Field Guide from the title screen to inspect 38 regular enemy designs and six bosses. Use the arrows to change species and Tab to cycle forms, or select them directly. Drag a creature to rotate it. Select **New arrivals** at any stop to see its other enemies and learn their moves.
+
+## The new arrivals
+
+Twenty other monsters share the freight pods with the original six families. Each has a distinct movement cycle, wind-up, health rating and 3D model. The first local passenger is familiar. Every other regular passenger of that flavor rotates through the new arrivals. Each counts toward its local kill goal and yields that stop's juice. A Zestwing and a Tang make the same flavor, so alternating those two will not earn a blend.
+
+| First available at | New enemies |
+|---|---|
+| Tangerine Pier | [Zestwing](docs/art/wild04.webp), [Rollquat](docs/art/wild05.webp), [Pomelshell](docs/art/wild06.webp) |
+| Lime Lagoon | [Kiwi Stilt](docs/art/wild14.webp), [Pearsaw](docs/art/wild15.webp), [Melonjaw](docs/art/wild16.webp) |
+| Bluebell Bluffs | [Bramble Ray](docs/art/wild24.webp), [Currant Coil](docs/art/wild25.webp), [Frost Grape](docs/art/wild26.webp) |
+| Plum Hollow | [Fig Widow](docs/art/wild34.webp), [Damson Ram](docs/art/wild35.webp), [Mirecap](docs/art/wild36.webp) |
+| Pitaya Peaks | [Lychee Fang](docs/art/wild44.webp), [Cherry Pair](docs/art/wild45.webp), [Rosefin](docs/art/wild46.webp), [Rambutan](docs/art/wild47.webp) |
+| Solar Summit | [Starskip](docs/art/wild54.webp), [Cococlaw](docs/art/wild55.webp), [Banana Roc](docs/art/wild56.webp), [Durian Rex](docs/art/wild57.webp) |
+
+See [all twenty arrivals](https://nearbycoder.github.io/fizzlift/#arrivals) or open the [movement tables](Game/Assets/Scripts/Core/Wild.cs).
+
+## Controls and settings
+
+The green meter tracks sprint stamina. The yellow meter fills as you kill fruit. At full charge, press R or tap Burst. The short line under a chain shows how much time you have to extend it. In the workshop, a yellow price means you can buy now. The other tiles show your shortfall or the stop that unlocks the upgrade.
 
 **Fruit gore** defaults to **Full**. Each species breaks apart differently. You can pick up the remains, throw them into a press and watch the rollers spray juice. **Light** keeps a few drops of fruit-colored juice. **Off** keeps the bodies intact and removes splashes. Turning off camera motion also disables droplets on the screen. These choices leave hits, payouts and progress unchanged.
 
-Settings include sensitivity, field of view, reduced camera motion, on-screen tips, a 30 fps mode and combined attack and collection. Saves are local to your device or browser profile. Pause before closing a tab. Version 1.0 saves are replayed under the old rules before import. An active shift resumes at the new entrance with fresh enemies. Existing players get the popper and at least two Flask ranks.
+Settings include sensitivity, field of view, reduced camera motion, on-screen tips, a 30 fps mode and combined attack and collection. Saves are local to your device or browser profile. Pause before closing a tab. Saves from versions 1.1 and 1.2 replay with the original roster. The new enemies join future deliveries after import. Version 1.0 saves use the older migration path. An active 1.0 shift resumes at the new entrance with fresh enemies, the popper and at least two Flask ranks.
 
 ![The sky deck above the hunting floor and three active presses](docs/art/Packed.webp)
 
 ## Builds
 
-[Release files and SHA-256 checksums](https://github.com/nearbycoder/fizzlift/releases/tag/v1.2.0) include universal macOS, Windows x64, Linux x86-64, Android ARM64, iOS ARM64 and WebGL. The Mac app is unnotarized. The Android APK uses a test signature and requires Android 8.0 or later. The iOS zip contains an unsigned device app. To deploy to an iPhone, build the Xcode project with your Apple team and a provisioning profile. The WebGL archive needs an HTTP host that serves WebAssembly.
+[Release files and SHA-256 checksums](https://github.com/nearbycoder/fizzlift/releases/tag/v1.3.0) include universal macOS, Windows x64, Linux x86-64, Android ARM64, iOS ARM64 and WebGL. The Mac app is unnotarized. The Android APK uses a test signature and requires Android 8.0 or later. The iOS zip contains an unsigned device app. To deploy to an iPhone, build the Xcode project with your Apple team and a provisioning profile. The WebGL archive needs an HTTP host that serves WebAssembly.
 
-Version 1.2.0 is silent. Music and sound effects are planned for a later release.
+Version 1.3.0 is silent. Music and sound effects are planned for a later release.
 
 ## Build from source
 
@@ -61,7 +80,7 @@ Run one Unity editor invocation at a time. The unsigned iOS compile needs Xcode.
 
 ### Art and captures
 
-The [Blender library](Art/Fizzlift.blend) contains the editable models grouped by prop. [Art/make.py](Art/make.py) assembles the [creatures](Art/orchard.py), [torn fruit and debris](Art/pulp.py), [equipment](Art/equipment.py) and [factory](Art/platform.py), bakes contact shadows and exports the colored mesh archive. Regeneration overwrites both the Blender file and the archive. Save manual edits separately.
+The [Blender library](Art/Fizzlift.blend) contains the editable models grouped by prop. [Art/make.py](Art/make.py) assembles the [original species](Art/orchard.py), [new arrivals and their remains](Art/wild.py), [facial details and boss anatomy](Art/finishing.py), [torn fruit and debris](Art/pulp.py), [equipment](Art/equipment.py), [factory](Art/platform.py) and [equipment finishes](Art/works.py), bakes contact shadows and exports the colored mesh archive. Regeneration overwrites both the Blender file and the archive. Save manual edits separately.
 
 ```sh
 blender -b -t 6 -P Art/make.py
@@ -71,7 +90,11 @@ Tools/proof.sh
 Tools/site-art.sh
 ```
 
-Use Blender 5.3.1 to regenerate. `Tools/pulp.sh` checks all three gore settings and captures each species at four phases of a kill in `Local/pulp/latest`. The Mac proof build captures representative game states, poses the gallery models and measures a full pod. Creating the take directory also records the gameplay clip from player commands. The site script uses cwebp and FFmpeg. The release player excludes the capture driver. See [scale and design notes](SCALE.md) for the camera and pacing checks.
+The 48 [interface symbols](Art/marks.cjs) are included in the project as a single PNG. To change them, install `@resvg/resvg-js@2.6.2` and run `node Art/marks.cjs`. No Node dependencies are needed to play or compile the game.
+
+For a shorter review, `Tools/look.sh desktop` builds a Mac proof player and captures the menus, 44 forms and factory views in `Local/looks/desktop`. Follow it with `Tools/look.sh phone touch` to reuse that player at 1280 × 600 with the touch layout. Look for “Text fit” in each render log to find labels that exceed their bounds.
+
+Use Blender 5.3.1 to regenerate. `Tools/pulp.sh` checks all three gore settings and captures the original six families at four phases of a kill and checks all 20 new enemies before and after a hit in `Local/pulp/latest`. The Mac proof build captures representative game states, poses the gallery models and measures a full pod. Creating the take directory also records the gameplay clip from player commands. The site script uses cwebp and FFmpeg. The release player excludes the capture driver. See [scale and design notes](SCALE.md) for the camera and pacing checks.
 
 ## License
 

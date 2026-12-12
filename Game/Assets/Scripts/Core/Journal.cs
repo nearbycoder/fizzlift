@@ -49,7 +49,8 @@ public sealed class Journal
         }
         else if (n == AgainCode && run.won)
         {
-            var r = new Run { cycle = Math.Min(8, run.cycle + 1), record = run.record, score = run.stars * 15 };
+            var r = new Run { originalRoster = run.originalRoster, cycle = Math.Min(8, run.cycle + 1),
+                              record = run.record, score = run.stars * 15 };
             run = r;
         }
         else
@@ -76,7 +77,7 @@ public sealed class Journal
     public string Encode()
     {
         var b = data.ToArray();
-        return "FL2." + Hash(b, b.Length).ToString("X8") + "." + Convert.ToBase64String(b) + "|" + prior;
+        return "FL3." + Hash(b, b.Length).ToString("X8") + "." + Convert.ToBase64String(b) + "|" + prior;
     }
     public static Journal Read(string s)
     {
@@ -84,14 +85,33 @@ public sealed class Journal
             return null;
         if (s.StartsWith("FL1."))
             return Migrate(s);
-        if (s.Length < 14 || !s.StartsWith("FL2.") || s[12] != '.')
+        return s.StartsWith("FL2.") ? ImportV2(s) : Replay(s, false);
+    }
+    // Keep the old inputs as one immutable prefix. A new spawn table must never
+    // change what an old movement command hit, bought, or carried into the upgrade.
+    static Journal ImportV2(string s)
+    {
+        var saved = Replay(s, true);
+        if (saved == null)
+            return null;
+        saved.run.originalRoster = false;
+        return new Journal { run = saved.run, prior = s };
+    }
+    static Journal Replay(string s, bool old)
+    {
+        if (s.Length < 14 || !s.StartsWith(old ? "FL2." : "FL3.") || s[12] != '.')
             return null;
         int split = s.IndexOf('|');
         if (split < 13)
             return null;
-        var j = split + 1 == s.Length ? new Journal() : Migrate(s.Substring(split + 1));
+        string prefix = s.Substring(split + 1);
+        // Limit nesting to FL3 -> FL2 -> FL1.
+        var j = prefix.Length == 0                  ? new Journal()
+                : !old && prefix.StartsWith("FL2.") ? ImportV2(prefix)
+                                                    : Migrate(prefix, old);
         if (j == null)
             return null;
+        j.run.originalRoster = old;
         s = s.Substring(0, split);
         byte[] b;
         try
@@ -118,13 +138,14 @@ public sealed class Journal
     }
 
     // Verify old runs against their frozen rules before importing. A live shift reopens at the entry.
-    static Journal Migrate(string s)
+    static Journal Migrate(string s, bool original = false)
     {
         var old = Legacy.Journal.Read(s)?.run;
         if (old == null)
             return null;
         var j = new Journal { prior = s };
         var r = j.run;
+        r.originalRoster = original;
         r.stage = old.stage;
         r.day = old.day;
         r.daysHere = old.daysHere;

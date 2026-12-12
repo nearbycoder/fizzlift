@@ -42,13 +42,17 @@ public sealed partial class Run
     {
         public int x, z, vx, vz, kind, hp, full, flash, wait, turn;
         public bool boss, rare, ace;
-        public bool Tell => kind == 1 ? turn % 10 <= 2 : kind == 5 ? turn % 17 <= 4 : turn <= (kind == 3 ? 7 : 4);
+        public int wild, beat, hand;
+        public bool Tell => wild != 0   ? beat == Wild[wild].steps.Length - 1
+                            : kind == 1 ? turn % 10 <= 2
+                            : kind == 5 ? turn % 17 <= 4
+                                        : turn <= (kind == 3 ? 7 : 4);
         public bool Live => wait == 0 && hp > 0;
         public bool Core => wait == 0 && hp == 0;
     }
     public struct Seed
     {
-        public int kind;
+        public int kind, wild;
         public bool rare;
     }
     public Mob[] mobs = new Mob[Max];
@@ -201,6 +205,7 @@ public sealed partial class Run
             fire = delay = bee = rush = 0;
         focus = -1;
         guard = 0;
+        Array.Clear(arrivals, 0, Count);
         tilt = 1;
         for (int i = 0; i < Max; i++)
         {
@@ -224,6 +229,9 @@ public sealed partial class Run
         int k = king || ace || i < 2 || Roll(100) < 46 ? stage : Roll(stage + 1);
         bool rare = !king && !ace && i != 0 && Roll(100) < (Frenzy ? 26 : 5);
         int hp = Life[k] * (king ? 21 : ace ? (AceKind == 1 ? 8 : 5) : rare ? 2 : 1) * (4 + cycle) / 4;
+        int wild = originalRoster || king || ace ? 0 : Passenger(k);
+        if (wild != 0)
+            hp = (hp * Wild[wild].health + 50) / 100;
         int gateway = LaneX[i % Math.Min(3, stage + 1)];
         int sx = gateway + Roll(312) - 156, sz = 1960;
         if (king || ace)
@@ -238,10 +246,15 @@ public sealed partial class Run
                             hp = hp,
                             full = hp,
                             kind = k,
+                            wild = wild,
+                            beat = -1,
+                            hand = i % 2 == 0 ? 1 : -1,
                             rare = rare,
                             boss = king,
                             ace = ace,
                             turn = i == 0 ? 63 : 29 + Roll(48) };
+        if (wild != 0)
+            mobs[i].turn = 16 + i % 7;
         if (ace || king)
             onEvent?.Invoke(Boss, i, k);
     }
@@ -250,7 +263,7 @@ public sealed partial class Run
         // Pods dock in waves. High capacity increases the load each pod carries.
         return FreightPeriod - GateTime + Roll(94) + 1;
     }
-    void Walk(ref Mob m)
+    int LocalStep(ref Mob m)
     {
         if (--m.turn <= 0)
         {
@@ -313,13 +326,22 @@ public sealed partial class Run
                 break;
             }
         }
+        return speed;
+    }
+    void Walk(ref Mob m)
+    {
+        int speed = 100;
+        if (m.wild != 0)
+            WildStep(ref m);
+        else
+            speed = LocalStep(ref m);
         int ax = m.x + m.vx * speed / 100, az = m.z + m.vz * speed / 100;
         BoundMob(ref ax, ref az);
         if (ax != m.x + m.vx * speed / 100 || az != m.z + m.vz * speed / 100)
         {
             m.vx = -m.vx;
             m.vz = -m.vz;
-            m.turn = 6;
+            m.turn = m.wild == 0 ? 6 : Math.Min(6, m.turn);
         }
         m.x = ax;
         m.z = az;
@@ -468,7 +490,14 @@ public sealed partial class Run
                 int w = m.boss ? 165 : m.ace ? 107 : m.rare ? 81 : 66;
                 if (!HasPopper)
                     w += 46;
-                int height = y + (m.boss ? 19 : m.ace ? 72 : 111) - (m.kind == 2 ? 43 : m.kind == 5 ? 19 : 0);
+                int height = y +
+                             (m.boss  ? 19
+                              : m.ace ? 72
+                                      : 111) -
+                             (m.wild != 0   ? Wild[m.wild].lift
+                              : m.kind == 2 ? 43
+                              : m.kind == 5 ? 19
+                                            : 0);
                 bool vertical = Math.Abs(n * Sin(tilt) - height * Cos(tilt)) < 1000 * w + 112 * n ||
                                 (y < 70 && n < 275 && tilt >= -7);
                 if (z >= -220 && n <= FireRange && vertical && Aim(dx, dz, yaw, w) && (y < 200 || HasPopper) &&
@@ -497,7 +526,7 @@ public sealed partial class Run
                 }
                 else
                 {
-                    bag.Add(new Seed { kind = m.kind, rare = m.rare || m.boss || m.ace });
+                    bag.Add(new Seed { kind = m.kind, wild = m.wild, rare = m.rare || m.boss || m.ace });
                     m.wait = m.boss || m.ace || i >= Slots ? -1 : NextTruck();
                     onEvent?.Invoke(Grab, i, m.kind);
                     if (drone == i)
@@ -526,7 +555,7 @@ public sealed partial class Run
             ref var m = ref mobs[drone];
             bee = 0;
             int lane = LeastBusy;
-            bays[lane].line.Enqueue(new Seed { kind = m.kind, rare = m.rare || m.ace || m.boss });
+            bays[lane].line.Enqueue(new Seed { kind = m.kind, wild = m.wild, rare = m.rare || m.ace || m.boss });
             m.wait = m.boss || m.ace || drone >= Slots ? -1 : NextTruck();
             onEvent?.Invoke(Grab, drone, -lane - 1);
         }

@@ -233,6 +233,8 @@ public partial class Flight
             Mist(light - V(0, .576f, 0), 5.62f, 4.51f, new Color(1, .866f, .531f, .246f + night * .35f));
         }
     }
+    static readonly string[] Pennants = { "standard0", "standard1", "standard2",
+                                          "standard3", "standard4", "standard5" };
     static readonly string[] Placards = { "placard0", "placard1", "placard2",
                                           "placard3", "placard4", "placard5" };
     void Scenery()
@@ -287,6 +289,12 @@ public partial class Flight
             }
             Prop("upstairs", V(27 * s, 10.81f, 5.31f), 0, .787f);
             Services(s, night);
+            for (int j = 0; j < 2; j++)
+            {
+                float px = (j == 0 ? 7 : 20.87f) * s;
+                Prop(Pennants[k], V(px, 6.29f, 18.87f), 0, 1.176f);
+                Prop(Pennants[k], V(s * 23.98f, 6.33f, j == 0 ? 13.31f : 1.03f), s * 90, .98f);
+            }
             Prop(Placards[k], V(s * 29.44f, 2.757f, -12), 90 * s, .964f);
             Prop(Placards[k], V(s * 25.531f, 3.046f, 23.531f), 0, .928f);
         }
@@ -368,7 +376,7 @@ public partial class Flight
             if (lob.IsCase)
                 Basket(p, Q(t * 360), .86f, lob.lot);
             else
-                Draw(Cargo(lob.fruit[0].kind), p, Q(0, t * 360 + 35, 43), U(.53f));
+                Draw(Cargo(lob.fruit[0]), p, Q(0, t * 360 + 35, 43), U(.53f));
         }
     }
     void Basket(Vector3 p, Quaternion rot, float size, Run.Batch lot, Material material = null)
@@ -451,6 +459,20 @@ public partial class Flight
             Shadow(dest, 3.61f, 2.37f);
             Panel(dest + V(0, .409f, 0), V(2.085f, .817f, 1.36f), Iron);
             Panel(dest + V(0, .806f, 0), V(2.117f, .141f, 1.393f), Jade);
+            // The crate shelf lights up when it has bottles ready for collection.
+            for (int j = -1; j <= 1; j += 2)
+            {
+                Panel(dest + V(.861f * j, .46f, -.691f), V(.127f, .538f, .041f), Purlin);
+                Panel(dest + V(.865f * j, .62f, -.721f), V(.113f, .095f, .029f),
+                      bay.output.count > 0 ? "A7FFF3" : Iron);
+            }
+            Panel(dest + V(0, .462f, -.701f), V(1.505f, .247f, .037f), Purlin);
+            if (bay.output.count > 0)
+            {
+                float filled = Mathf.Clamp01(bay.output.count / (float)state.CaseSize);
+                Panel(dest + V(-.668f * (1 - filled), .462f, -.737f), V(1.336f * filled, .133f, .043f),
+                      filled == 1 ? "FFF6CA" : "A3FFF0");
+            }
             Basket(dest + V(0, .89f, 0), Q(), 1, bay.output);
         }
         float step = state.workDone * .074f % 1;

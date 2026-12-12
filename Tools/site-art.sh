@@ -2,12 +2,16 @@
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p docs/art
-for n in Hero Play Peak Shop Title Packed Night Gauntlet Popper Crowd; do
+for n in Hero Play Peak Shop Title Packed Night Gauntlet Popper Crowd Atlas Board; do
   cwebp -quiet -q 91 "Local/$n.png" -o "docs/art/$n.webp"
 done
 for n in 0 1 2 3 4 5; do
   for trait in '' 1 2 3; do
     cwebp -quiet -q 91 -resize 540 540 "Local/$n$trait.png" -o "docs/art/$n$trait.webp"
+  done
+  for extra in 4 5 6 7; do
+    if [[ $extra == 7 && $n -lt 4 ]]; then continue; fi
+    cwebp -quiet -q 92 -resize 540 540 "Local/$n$extra.png" -o "docs/art/wild$n$extra.webp"
   done
 done
 if [ -f Local/pulp/latest/Settings.jpg ]; then

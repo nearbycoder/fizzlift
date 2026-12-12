@@ -14,3 +14,8 @@ case "$name" in
  *) exit 2 ;;
 esac
 "$UNITY" -buildTarget "$target" -batchmode -quit -projectPath "$PWD/Game" -executeMethod Pack."$name" -logFile "$PWD/Local/$name.log"
+# Unity can report a successful build even when a graphics backend lost a shader.
+if grep -E '^Shader error in ' "Local/$name.log" >&2; then
+  echo "Shader compilation failed for $name" >&2
+  exit 1
+fi

@@ -5,6 +5,7 @@ using Fizzlift;
 class Pilot
 {
     static long campaignTicks;
+    static readonly int[] wildKills = new int[Run.Wild.Length];
     static void Assert(bool ok)
     {
         if (!ok)
@@ -15,6 +16,17 @@ class Pilot
         var pilot = new Driver(skill, seed);
         var j = new Journal();
         var r = j.run;
+        int[] sightings = new int[Run.Wild.Length];
+        r.onEvent = (ev, i, k) =>
+        {
+            if (ev != Run.Kill || r.mobs[i].wild == 0)
+                return;
+            int wild = r.mobs[i].wild;
+            Assert(!r.mobs[i].boss && !r.mobs[i].ace && wild >= Run.FirstWild[k] && wild < Run.FirstWild[k + 1] &&
+                   k <= r.stage);
+            sightings[wild]++;
+            wildKills[wild]++;
+        };
         void Capture(string name)
         {
             if (skill == 0 && seed == 13)
@@ -76,6 +88,7 @@ class Pilot
         Console.WriteLine(
             $"pilot {skill} seed {seed}   {r.day} shifts   first affordability {first}s   {r.totalKills} kills   {r.totalSold} sold   {buys} purchases   {r.stars} stars");
         Assert(r.won && r.kingKills == 6 && r.day >= 18 && !j.Start(1));
+        Assert(sightings.Skip(1).All(n => n > 0));
         Capture("Finale");
         var s = j.Encode();
         var copy = Journal.Read(s).run;
@@ -115,6 +128,7 @@ class Pilot
         foreach (byte b in skip)
             hash = unchecked((hash ^ b) * 16777619);
         Assert(Journal.Read("FL2." + hash.ToString("X8") + "." + Convert.ToBase64String(skip) + "|") == null);
+        Assert(Journal.Read("FL3." + hash.ToString("X8") + "." + Convert.ToBase64String(skip) + "|") == null);
         Console.WriteLine("Rejected a forged departure with a valid checksum.");
         for (int s = 0; s <= 2; s++)
             Play(s, 13, args.Contains("-v"));
@@ -123,6 +137,8 @@ class Pilot
             for (int seed = 14; seed <= 33; seed++)
                 for (int s = 1; s <= 2; s++)
                     Play(s, seed, false);
+        for (int n = 1; n < Run.Wild.Length; n++)
+            Console.WriteLine($"New arrival {Run.Wild[n].name} kills {wildKills[n]}");
         Console.WriteLine($"Campaign time {campaignTicks} ticks ({campaignTicks/(3600.0*Run.Hz):F2} hours)");
     }
 }

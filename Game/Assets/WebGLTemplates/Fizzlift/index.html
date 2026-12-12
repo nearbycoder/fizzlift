@@ -6,22 +6,40 @@
 <title>Play Fizzlift</title>
 <link rel="icon" href="icon.png">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#102124;color:#fff4d7;font:700 15px system-ui,sans-serif}main{display:flex;height:100dvh;flex-flow:column;overflow:hidden}
+@font-face{font-family:Display;src:url('Display.ttf');font-display:swap}
+@font-face{font-family:Label;src:url('Heavy.ttf');font-display:swap}
+
+*{box-sizing:border-box}body{margin:0;background:#102124;color:#fff4d7;font:normal 17px Label,sans-serif}main{display:flex;height:100dvh;flex-flow:column;overflow:hidden}
 section{position:relative;flex:1;min-height:0}canvas{width:100%;height:100%;outline:none;touch-action:none;display:block}
 #loading,#rotate{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:1em;background:#102124;color:#F1ECDD;text-align:center;padding:24px}
 #loading[hidden],#rotate{display:none}
-img{height:150px;border-radius:50%}progress{accent-color:#ffb337;width:260px}
-footer{padding:10px 24px;display:flex;align-items:center;gap:24px}
-a,button{font:inherit;text-decoration:none;color:#fff4d7;border:0;background:none;cursor:pointer}button{color:#ffb337}
-a:first-child{margin-right:auto;color:#92c6b6}a:hover,button:hover{text-decoration:underline}
+#loading{gap:12px;background:radial-gradient(ellipse at 50% 40%,#244549,#0a191d 76%);text-transform:uppercase;letter-spacing:.06em}
+#loading strong,#rotate strong{font:normal clamp(62px,12vw,148px)/1 Display,sans-serif;letter-spacing:.01em;text-shadow:0 5px #091519}
+#loading small{color:#9bd7c9;letter-spacing:.2em;font-size:16px}
+#loading label{width:min(390px,84vw);display:flex;justify-content:space-between;color:#f1eede;font-size:17px}
+#loading output{color:#ffb337}
+#rotate strong{color:#ffb337;text-transform:uppercase}
+progress{appearance:none;width:min(390px,84vw);border:0;height:12px;accent-color:#ffb337;color:#ffb337;background:#354b50}
+progress::-webkit-progress-bar{background:#354b50}
+progress::-webkit-progress-value{background:repeating-linear-gradient(116deg,#ffb337 0 15px,#f79e21 15px 20px)}
+progress::-moz-progress-bar{background:#ffb337}
+
+footer{height:42px;padding:8px 24px;text-transform:uppercase;display:flex;align-items:center;gap:24px}
+a,button{font:inherit;text-transform:inherit;letter-spacing:.05em;text-decoration:none;color:#fff4d7;border:0;background:none;cursor:pointer}button{color:#ffb337}
+a:first-child{margin-right:auto;color:#92c6b6}a:hover,button:hover{text-decoration:underline}:focus-visible{outline:2px solid #ffb337;outline-offset:3px}
 @media(max-height:570px){footer{display:none}}
 @media(orientation:portrait) and (pointer:coarse){#rotate{display:grid}}
 </style>
 <main>
 <section>
 <canvas id="player" aria-label="Fizzlift" tabindex="0" width="1440" height="900"></canvas>
-<div id="loading"><img src="icon.png" alt=""><progress max="1" value="0"></progress><span>Warming up the bottling line…</span></div>
-<div id="rotate">Turn your screen sideways to play Fizzlift.</div>
+<div id="loading">
+<small>Airborne Bottling Works</small>
+<strong>Fizzlift</strong>
+<progress id="load" max="1" value="0"></progress>
+<label for="load"><span role="status">Starting the line</span><output aria-hidden="true">0%</output></label>
+</div>
+<div id="rotate"><strong>Fizzlift</strong>Turn your screen sideways to play.</div>
 </section>
 <footer><a href="https://nearbycoder.github.io/fizzlift/">← Fizzlift</a><a href="https://github.com/nearbycoder/fizzlift#how-to-play" target="_blank" rel="noopener">Controls</a><button id="full">Full screen</button></footer>
 </main>
@@ -30,14 +48,19 @@ a:first-child{margin-right:auto;color:#92c6b6}a:hover,button:hover{text-decorati
 const canvas=document.querySelector('canvas'), loading=document.querySelector('#loading');
 canvas.oncontextmenu=e=>e.preventDefault();
 canvas.addEventListener('click',()=>canvas.focus());
-function error(){loading.querySelector('span').textContent='Your browser could not start the game. Check WebGL 2 support or download a desktop build.';}
+function error(){
+ loading.querySelector('progress').hidden=true;loading.querySelector('output').hidden=true;
+ loading.querySelector('span').textContent='Your browser could not start the game. Check WebGL 2 support or download a desktop build.';}
 if(typeof createUnityInstance!=='function')error();
 else createUnityInstance(canvas,{
  dataUrl:'Build/{{{ DATA_FILENAME }}}?v={{{ PRODUCT_VERSION }}}',frameworkUrl:'Build/{{{ FRAMEWORK_FILENAME }}}?v={{{ PRODUCT_VERSION }}}',
  codeUrl:'Build/{{{ CODE_FILENAME }}}?v={{{ PRODUCT_VERSION }}}',companyName:'Nearby',productName:'Fizzlift',
  productVersion:'{{{ PRODUCT_VERSION }}}',streamingAssetsUrl:'StreamingAssets',
  autoSyncPersistentDataPath:true,devicePixelRatio:Math.min(devicePixelRatio,1.5)
-},n=>document.querySelector('progress').value=n).then(game=>{
+},n=>{
+ document.querySelector('progress').value=n;
+ document.querySelector('output').textContent=Math.round(n*100)+'%';
+}).then(game=>{
  loading.hidden=true;canvas.focus();document.getElementById('full').onclick=()=>game.SetFullscreen(1);
 }).catch(error);
 </script>

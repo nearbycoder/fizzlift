@@ -41,6 +41,12 @@ def lens(x,y,z,r,col=amber,cat=False):
     ball(x,y,z-.653*r,(.206 if cat else .583)*r,.794*r,.103*r,coal,n=10)
     ball(x-r*.249,y+r*.23,z-.691*r,.209*r,.167*r,.073*r,'FFFEE2',n=8)
     ball(x+r*.121,y-r*.229,z-.682*r,.086*r,.081*r,.059*r,'AFDED3',n=8)
+    if r>.075:
+        for i in range(12):
+            a=pi*i/6
+            spike((x+sin(a)*r*.306,y+cos(a)*r*.389,z-r*.654),
+                  (x+sin(a)*r*.437,y+cos(a)*r*.466,z-r*.598),r*.019,'F5DD9B' if col==amber else 'EDF4B6')
+        ball(x-.193*r,y+.234*r,z-.72*r,.228*r,.191*r,.099*r,'FFFEE2',n=8)
     limb(0)
 
 def tang(c,d):
@@ -323,11 +329,13 @@ def pineking(c,d):
               moss if i%3 else 'B6C456',leaf,-.043)
     limb(0)
 
+exec(compile((root/'finishing.py').read_text(),str(root/'finishing.py'),'exec'))
 for k,c in enumerate(flavors):
     for lite in [True,False]:
         start(('distant' if lite else 'mob')+str(k))
         limb(0)
         (tang,limeling,bluebat,plumkin,pitaya,pineking)[k](c,shades[k])
+        if not lite:relief(k)
         limb(0)
 
 # Two hereditary traits per species. They use the host rig, so the thin membrane
@@ -360,7 +368,7 @@ for k in range(6):
                     # Wide leaflike tympanic frills.
                     for q in range(5):
                         y=.503-.226*q
-                        spear((j*.372,.132,-.123),(j*(.877+.146*sin(q*.84)),y,.337),.103,
+                        spear((j*.372,.132,-.123),(j*(1.061+.178*sin(q*.84)),y,-.014),.167,
                               'B4BE3B',moss,.064)
                 else:
                     for q in range(4):
@@ -368,7 +376,9 @@ for k in range(6):
                         spike((.151*j,.403,z),(.223*j,.946-.08*q,z+.169),.092,'365E39')
                     limb(6)
                     spike((.364*j,.267,-.34),(.53*j,.711,-.394),.056,'698B44',.024)
-                    ball(.531*j,.731,-.397,.129,.131,.117,'F2DC5C',n=9)
+                    ball(.531*j,.731,-.397,.211,.223,.187,'467B53',n=10)
+                    ball(.531*j,.73,-.446,.184,.191,.162,'F7E768',n=12)
+                    ring(j*.531,.731,-.437,.101,.012,'91EEAB',90,n=12)
                     limb(0)
             if k==2:
                 if trait==1:
@@ -395,15 +405,15 @@ for k in range(6):
                     for q in range(4):
                         z=-.344+q*.318
                         spike((j*.211,.492,z),(j*(.323+.108*(q%2)),1.06-.072*q,z+.296),.158,'4C214B')
-                        spike((j*.533,.197,z),(j*.867,.327,z+.197),.097,'C38BA4')
+                        spike((j*.533,.197,z),(j*.983,.489,z+.197),.125,'C38BA4')
             if k==4:
                 if trait==1:
                     # Lateral bloom with pale pollen tips.
                     for q in range(4):
                         x=.646+.117*q
                         y=1.317-.238*q
-                        spear((j*.147,.344,.07),(j*x,y,.143),.123,'DD4D53','AD3047')
-                        ball(j*x,y,.143,.077,.086,.089,'FFCD81',n=8)
+                        spear((j*.147,.344,.07),(j*x,y,.143),.209,'DD4D53','AD3047')
+                        ball(j*x,y,.143,.118,.129,.115,'FFCD81',n=8)
                 else:
                     limb(4+(j==1))
                     spike((j*.611,.041,-.267),(j*1.167,.115,-.349),.087,'7B2438',.046)
@@ -431,6 +441,7 @@ for k in range(6):
 # share the motion groups of the host rather than hovering beside it.
 for k in range(6):
     start('boss'+str(k))
+    for j in [-1,1]:maturity(k,j)
     c,d=flavors[k],shades[k]
     for j in (-1,1):
         limb(0)

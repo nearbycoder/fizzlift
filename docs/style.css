@@ -28,7 +28,11 @@ nav a:hover,footer a:hover{color:var(--amber)}
 .splash{width:max-content;padding:40px 0 60px}
 .kicker,.station{font:normal 18px/1 Label,sans-serif;letter-spacing:.159em;text-transform:uppercase;display:flex;align-items:center;gap:13px}
 .kicker:before{content:"";display:block;width:39px;height:11px;background:repeating-linear-gradient(115deg,currentColor 0 5px,transparent 5px 9px)}
-.splash .kicker:before,#lineup .kicker:before{color:var(--amber)}
+.splash .kicker:before{display:none}
+.splash .kicker{color:var(--mint)}
+.splash .kicker svg{width:66px;height:27px;color:var(--amber)}
+#lineup .kicker:before{color:var(--amber)}
+@media(max-width:390px){.splash .kicker svg{width:46px;height:22px}.splash .kicker{letter-spacing:.1em}}
 h1{font-size:clamp(130px,14vw,224px);line-height:.995;margin:5px 0 12px -.027em}
 .intro{font:normal clamp(25px,2.2vw,36px)/1.24 Label;text-transform:uppercase;letter-spacing:.01em}
 .actions{display:flex;gap:12px;margin-top:37px}
@@ -81,6 +85,28 @@ h2{margin:19px 0 22px}
 .links small{display:block;font:normal 15px/1.2 Book;opacity:.81;text-transform:none;margin-top:9px}
 .fine{font-size:15px}
 footer a{font-size:16px}
+#arrivals{margin-top:clamp(40px,6vw,86px);border-top:1px solid #526463;padding-top:44px}
+.manifest,.pager{display:flex;justify-content:space-between;align-items:center;gap:20px}
+.manifest{flex-wrap:wrap}
+.manifest h3{font-size:clamp(35px,4vw,58px);margin-top:12px}
+.pager{font:normal 20px Label;color:var(--mint);letter-spacing:.08em}
+.pager button{display:grid;place-items:center;border:1px solid #708784;width:48px;height:46px;color:var(--cream);border-radius:3px}
+.pager button:hover{background:var(--amber);color:var(--ink);border-color:var(--amber)}
+.pager svg{height:23px;width:23px;fill:none;stroke:currentColor;stroke-width:2}
+.pager [data-step="1"] svg{transform:rotate(45deg)}.pager [data-step="-1"] svg{transform:rotate(225deg)}
+#arrivals-list{display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:28px;margin-top:18px}
+#arrivals-list img{display:block;width:100%;max-width:300px;margin:auto;height:auto;mix-blend-mode:lighten}
+#arrivals-list h4{color:var(--amber);font:normal clamp(26px,2.6vw,39px)/1 Display;text-transform:uppercase;margin:12px 0}
+#arrivals-list p{color:#d6d7cd;font-size:17px;max-width:36ch}
+@media(max-width:910px){#arrivals-list{grid-template-columns:1fr 1fr}}
+@media(max-width:540px){
+ #arrivals-list{grid-template-columns:1fr;gap:15px}
+ #arrivals-list article{display:grid;grid-template-columns:34% 1fr;align-items:center;column-gap:15px}
+ #arrivals-list img{grid-row:1 / 3}
+ #arrivals-list h4{align-self:end;margin-block:10px 6px}
+ #arrivals-list p{font-size:15px;align-self:start}
+ .pager{gap:14px}
+}
 @media(max-width:1024px){
  .bound{width:90%}
  .hero{min-height:495px}

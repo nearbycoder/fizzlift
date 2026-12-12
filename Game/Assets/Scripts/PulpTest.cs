@@ -89,6 +89,27 @@ public partial class Flight
                     Capture(dir, k + "-" + frame);
             }
         }
+        // Check all new meshes through the live hit, collapse and pickup path.
+        for (int k = 0; k < Run.Count; k++)
+            for (int n = Run.FirstWild[k]; n < Run.FirstWild[k + 1]; n++)
+            {
+                SetupPulp(k);
+                r.mobs[0].wild = n;
+                r.mobs[0].beat = -1;
+                r.mobs[0].hand = 1;
+                yield return new WaitForEndOfFrame();
+                Capture(dir, "Target" + n);
+                journal.Input(0, 360, Run.Attack, 28);
+                if (r.todayKills != 1)
+                    throw new Exception("New arrival kill " + n);
+                for (int i = 0; i < 35; i++)
+                    yield return new WaitForEndOfFrame();
+                Capture(dir, "Husk" + n);
+                journal.Input(0, 360, Run.Vacuum, 28);
+                if (r.bag.Count != 1 || r.bag[0].wild != n)
+                    throw new Exception("New arrival pickup " + n);
+                yield return new WaitForEndOfFrame();
+            }
         string baseline = null;
         for (gore = 2; gore >= 0; gore--)
         {

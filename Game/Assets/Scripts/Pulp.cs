@@ -310,7 +310,7 @@ public partial class Flight
             var ray = Q(j * 137.5f + Between(-21, 21)) * Vector3.right;
             var speed = ray * Between(1.2f, 4.28f) * Spread[k] + dir * .83f;
             speed.y = Between(1.51f, 5.31f) * LiftSpeed[k];
-            string part = j == 0 || j == 9 && large ? remnants[k]
+            string part = j == 0 || j == 9 && large ? (m.wild != 0 ? wildParts[m.wild] : remnants[k])
                           : j % 4 == 1              ? rinds[k]
                           : j % 4 == 2              ? "pit"
                                                     : "pulp";

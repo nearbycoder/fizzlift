@@ -33,14 +33,19 @@ function showForm(index) {
 species.forEach((button, index) => button.addEventListener("click", () => {
   chosen = index;
   select(species, index);
+  showArrivals(index);
   const [station, , traits] = creatures[index];
   document.querySelector(".station").textContent = station;
   document.querySelector("#name").textContent = button.getAttribute("aria-label");
   traits.forEach((label, i) => forms[i].textContent = label);
-  showForm(0);
+  // Keep the selected form when comparing it across the six species.
+  showForm(Math.max(0, forms.findIndex(form => form.getAttribute("aria-pressed") === "true")));
 }));
 forms.forEach((button, i) => button.addEventListener("click", () => showForm(i)));
 const views = {
+  Shop: "Workshop with upgrade ranks, prices and cash needed",
+  Atlas: "Sky route with a Bluebat at Bluebell Bluffs",
+  Board: "Shift report with flight order progress and a choice of three perks",
   Mode2: "Full gore with a split shell, flying claw and juice on the glove and floor",
   Mode1: "Light gore with a few drops of orange juice",
   Mode0: "Gore off with the shell intact and a clean floor",
@@ -62,3 +67,68 @@ angles.forEach((button, i) => button.addEventListener("click", () => {
     still.alt = views[button.dataset.image];
   }
 }));
+
+// Each stop carries its own rotating shipment. These tips match the in-game guide.
+const newcomers = [
+  [
+    ["Zestwing", "The striped abdomen tilts before a flyby. It circles back on the opposite wing. Wait for the hover."],
+    ["Rollquat", "An armored kumquat that rolls in a straight line, then coasts. Step across its path as the plates settle."],
+    ["Pomelshell", "Eight tentacles pull this pomelo sideways. It backs into its shell before reaching forward again."]
+  ],
+  [
+    ["Kiwi Stilt", "Two long steps and a jab. The beak stays down between strides, so aim where the second step ends."],
+    ["Pearsaw", "Watch the forked mandibles. It cuts across your path, pivots, then closes the gap from the side."],
+    ["Melonjaw", "The striped back gives away a low ambush. It makes a short rush and turns slowly while its jaws reset."]
+  ],
+  [
+    ["Bramble Ray", "The dark wings bank in a wide spiral. Cut inside the curve when it starts to glide away."],
+    ["Currant Coil", "A glowing eye drifts above a curtain of tentacles. It slides one way, doubles back, then dives straight in."],
+    ["Frost Grape", "Four glassy wings hold this grape almost still between three quick darts. Follow the last turn."]
+  ],
+  [
+    ["Fig Widow", "Eight legs skitter around you, first one way and then the other. Watch for a short pounce between arcs."],
+    ["Damson Ram", "Spiral horns drop before a long charge. Dodge twice. This ram turns for a second rush before it rests."],
+    ["Mirecap", "A mangosteen shell hides four heavy feet. It follows your turns until the crown dips for a shove."]
+  ],
+  [
+    ["Lychee Fang", "Follow the hood as it weaves from side to side. When the coils pull back, move across the lunge."],
+    ["Cherry Pair", "Two cherries on one stem. They take turns leading a sideways hop and come together for a short rush."],
+    ["Rosefin", "The glowing lure bobs above a strawberry jaw. It curves into a bite, then retreats along a straight line."],
+    ["Rambutan", "The spines flare on a tight turn. It darts past, circles close and slips away to try the other side."]
+  ],
+  [
+    ["Starskip", "Five golden points mark a stuttering diagonal run. It folds up for a moment after the last skip."],
+    ["Cococlaw", "A curled tail rises over the split coconut. It sidesteps with both claws open, then snaps back in."],
+    ["Banana Roc", "A fan of yellow wings sweeps across the floor in two long passes. Turn as it banks for the return."],
+    ["Durian Rex", "The spiked tail swings as it gathers speed. The first steps track you, but the final sprint goes straight."]
+  ],
+];
+
+let port = 0;
+function showArrivals(index) {
+  port = index;
+  document.querySelector("#port").textContent = creatures[index][0];
+  document.querySelector("#stop-count").textContent = "0" + (index + 1) + " / 06";
+  const list = document.querySelector("#arrivals-list");
+  list.style.setProperty("--columns", newcomers[index].length);
+  list.replaceChildren(...newcomers[index].map(([name, tip], i) => {
+    const card = document.createElement("article");
+    const image = document.createElement("img");
+    image.alt = name;
+    image.src = "art/wild" + index + (4 + i) + ".webp";
+    image.width = image.height = 540;
+    image.loading = "lazy";
+    const heading = document.createElement("h4");
+    heading.textContent = name;
+    const text = document.createElement("p");
+    text.textContent = tip;
+    card.append(image, heading, text);
+    return card;
+  }));
+}
+document.querySelectorAll(".pager button").forEach(button => {
+  button.addEventListener("click", () => {
+    showArrivals((port + Number(button.dataset.step) + newcomers.length) % newcomers.length);
+  });
+});
+showArrivals(chosen);
