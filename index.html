@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fff5d9">
+<title>Fizzlift — Monster hunting meets soda making</title>
+<meta name="description" content="Kill fruit monsters, bottle their cores and keep a flying soda factory running. A free, open-source, first-person arcade game.">
+<meta property="og:title" content="Fizzlift">
+<meta property="og:description" content="Six skies. Sixty seconds per shift. One very thirsty festival.">
+<meta property="og:image" content="https://nearbycoder.github.io/fizzlift/art/Hero.webp">
+<link rel="icon" href="art/icon.png">
+<link rel="preload" as="font" href="art/Lilita.ttf" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="play" viewBox="0 0 24 24"><path d="M5 4q0-3 3-1.5l13 8q2.2 1.5 0 3l-13 8Q5 23 5 20Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 16v4h18v-4"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="M12 0c2 9 3 10 12 12-9 2-10 3-12 12C10 15 9 14 0 12 9 10 10 9 12 0Z" fill="currentColor" stroke="none"/></symbol>
+</svg>
+<header>
+<nav class="bound" aria-label="Main">
+<a href="./" class="brand"><img src="art/0.webp" alt="" width="45" height="45">Fizzlift</a>
+<a class="wide" href="#gameplay">Gameplay</a>
+<a class="wide" href="#lineup">Monsters</a>
+<a href="#downloads">Downloads</a>
+<a class="source" href="https://github.com/nearbycoder/fizzlift">GitHub <svg><use href="#arrow"/></svg></a>
+</nav>
+</header>
+<main>
+<section class="hero">
+<img src="art/Hero.webp" fetchpriority="high" class="hero-art" alt="Big Zest and his fanged fruit swarm on the deck of a flying soda press">
+<div class="splash">
+<h1 aria-label="Fizzlift"><span>FIZZ<i></i></span><span>LIFT</span></h1>
+<p>Kill monsters. Bottle soda.</p>
+<div class="actions">
+<a class="button big" href="play/"><svg><use href="#play"/></svg>Play free</a>
+<a class="button icon" href="#downloads" aria-label="Download the game" title="Download the game"><svg><use href="#down"/></svg></a>
+</div>
+</div>
+</section>
+<div class="ribbon" aria-hidden="true">
+<svg><use href="#star"/></svg>60-second shifts<svg><use href="#star"/></svg>6 sky stops<svg><use href="#star"/></svg>55 upgrades<svg><use href="#star"/></svg>6 bosses<svg><use href="#star"/></svg>
+</div>
+<section class="bound gameplay" id="gameplay">
+<div class="info">
+<p class="eyebrow">Welcome aboard</p>
+<h2>The oranges<br>grew <em>teeth.</em></h2>
+<p>The sky festival starts tonight. Your soda tanks are empty, and the ingredients are fighting back.</p>
+<p>Blast the swarm, vacuum up its cores and feed the press. Switch flavors for double pay. Spend the haul on ricochets, extra taps or a crew of little flying helpers.</p>
+<a href="play/" class="button"><svg><use href="#play"/></svg>Start a shift</a>
+</div>
+<div class="movie">
+<video controls playsinline preload="none" muted loop poster="art/Play.webp" aria-label="Two shifts in Fizzlift, at Tangerine Pier and Solar Summit" src="art/hunt.mp4"></video>
+<div class="sticker">In-game footage</div>
+</div>
+</section>
+<section id="lineup">
+<div class="bound">
+<p class="eyebrow">The field guide</p>
+<h2>Pick your <em>flavor.</em></h2>
+<div class="cast">
+<button aria-label="Tang" aria-pressed="true"><img src="art/0.webp" alt=""></button>
+<button aria-label="Limeling" aria-pressed="false"><img src="art/1.webp" alt=""></button>
+<button aria-label="Bluebat" aria-pressed="false"><img src="art/2.webp" alt=""></button>
+<button aria-label="Plumkin" aria-pressed="false"><img src="art/3.webp" alt=""></button>
+<button aria-label="Pitaya" aria-pressed="false"><img src="art/4.webp" alt=""></button>
+<button aria-label="Pineking" aria-pressed="false"><img src="art/5.webp" alt=""></button>
+</div>
+<div class="bio" aria-live="polite"><h3 id="name">Tang</h3><p id="note">A tiny terror from Tangerine Pier. Close the gap for double damage before Big Zest arrives.</p></div>
+</div>
+</section>
+<section id="downloads" class="bound">
+<p class="eyebrow">Free &amp; open source • v1.0.0</p>
+<h2>Take it <em>with you.</em></h2>
+<p>Play in your browser or grab a build. Progress stays on your device.</p>
+<div class="links">
+<a href="play/"><svg><use href="#play"/></svg>Play online<small>WebGL 2</small></a>
+<a href="https://github.com/nearbycoder/fizzlift/releases/download/v1.0.0/Fizzlift-macOS-universal.zip"><svg><use href="#down"/></svg>macOS<small>Apple silicon + Intel</small></a>
+<a href="https://github.com/nearbycoder/fizzlift/releases/download/v1.0.0/Fizzlift-Windows-x64.zip"><svg><use href="#down"/></svg>Windows<small>64-bit ZIP</small></a>
+<a href="https://github.com/nearbycoder/fizzlift/releases/download/v1.0.0/Fizzlift-Linux-x86_64.tar.gz"><svg><use href="#down"/></svg>Linux<small>x86-64 archive</small></a>
+<a href="https://github.com/nearbycoder/fizzlift/releases/download/v1.0.0/Fizzlift-Android-arm64.apk"><svg><use href="#down"/></svg>Android<small>ARM64 test APK</small></a>
+<a href="https://github.com/nearbycoder/fizzlift/releases/download/v1.0.0/Fizzlift-iOS-unsigned.zip"><svg><use href="#down"/></svg>iOS<small>Unsigned app for developers</small></a>
+</div>
+<p class="fine">This release plays silently. The Mac build is unnotarized. iOS requires Apple signing and provisioning before installation.</p>
+</section>
+</main>
+<footer><div class="bound"><a class="brand" href="#">Fizzlift</a><a href="https://github.com/nearbycoder/fizzlift#how-to-play">Controls</a><a href="https://github.com/nearbycoder/fizzlift/releases/tag/v1.0.0">All builds</a><a href="https://github.com/nearbycoder/fizzlift">Source <svg><use href="#arrow"/></svg></a></div></footer>
+<script>
+const notes = [
+  'A tiny terror from Tangerine Pier. Close the gap for double damage before Big Zest arrives.',
+  'A zigzagging menace from Lime Lagoon. Let it turn, then catch it on the way back.',
+  'These little dive-bombers circle Bluebell Bluffs. Save a shockwave for a whole flock.',
+  'The headstrong resident of Plum Hollow. Step sideways when it charges and hit it as it passes.',
+  'All spikes, all attitude. Pitaya Peaks is a good place to put those damage upgrades to work.',
+  'The toughest fruit in the sky. Break King Bristle’s shield by killing the swarm at Solar Summit.'
+];
+const cast = document.querySelectorAll('.cast button');
+cast.forEach((button, i) => button.addEventListener('click', () => {
+  for (const member of cast) member.setAttribute('aria-pressed', member === button);
+  document.getElementById('name').textContent = button.getAttribute('aria-label');
+  document.getElementById('note').textContent = notes[i];
+}));
+</script>
+</body>
+</html>

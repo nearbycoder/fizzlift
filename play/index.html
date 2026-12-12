@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#222142">
+<title>Play Fizzlift</title>
+<link rel="icon" href="icon.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#212141;color:#fff4d7;font:700 15px system-ui,sans-serif}main{display:flex;height:100dvh;flex-flow:column;overflow:hidden}
+section{position:relative;flex:1;min-height:0}canvas{width:100%;height:100%;outline:none;touch-action:none;display:block}
+#loading,#rotate{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:1em;background:#45dfc9;color:#212141;text-align:center;padding:24px}
+#loading[hidden],#rotate{display:none}
+img{height:150px;border-radius:50%}progress{accent-color:#ff7142;width:260px}
+footer{padding:10px 24px;display:flex;align-items:center;gap:24px}
+a,button{font:inherit;text-decoration:none;color:#fff4d7;border:0;background:none;cursor:pointer}button{color:#ffd33e}
+a:first-child{margin-right:auto;color:#47eac6}a:hover,button:hover{text-decoration:underline}
+@media(max-height:570px){footer{display:none}}
+@media(orientation:portrait) and (pointer:coarse){#rotate{display:grid}}
+</style>
+<main>
+<section>
+<canvas id="player" aria-label="Fizzlift" tabindex="0" width="1440" height="900"></canvas>
+<div id="loading"><img src="icon.png" alt=""><progress max="1" value="0"></progress><span>Warming up the bottling line…</span></div>
+<div id="rotate">Turn your screen sideways to play Fizzlift.</div>
+</section>
+<footer><a href="https://nearbycoder.github.io/fizzlift/">← Fizzlift</a><a href="https://github.com/nearbycoder/fizzlift#how-to-play" target="_blank" rel="noopener">Controls</a><button id="full">Full screen</button></footer>
+</main>
+<script src="Build/Web.loader.js"></script>
+<script>
+const canvas=document.querySelector('canvas'), loading=document.querySelector('#loading');
+canvas.oncontextmenu=e=>e.preventDefault();
+canvas.addEventListener('click',()=>canvas.focus());
+function error(){loading.querySelector('span').textContent='Your browser could not start the game. Check WebGL 2 support or download a desktop build.';}
+if(typeof createUnityInstance!=='function')error();
+else createUnityInstance(canvas,{
+ dataUrl:'Build/Web.data',frameworkUrl:'Build/Web.framework.js',
+ codeUrl:'Build/Web.wasm',companyName:'Nearby',productName:'Fizzlift',
+ productVersion:'1.0.0',streamingAssetsUrl:'StreamingAssets',
+ autoSyncPersistentDataPath:true,devicePixelRatio:Math.min(devicePixelRatio,1.5)
+},n=>document.querySelector('progress').value=n).then(game=>{
+ loading.hidden=true;canvas.focus();document.getElementById('full').onclick=()=>game.SetFullscreen(1);
+}).catch(error);
+</script>
+</html>
