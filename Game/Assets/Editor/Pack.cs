@@ -14,9 +14,9 @@ public static class Pack
     {
         PlayerSettings.companyName = "Nearby";
         PlayerSettings.productName = "Fizzlift";
-        PlayerSettings.bundleVersion = "1.0.0";
-        PlayerSettings.Android.bundleVersionCode = 1;
-        PlayerSettings.iOS.buildNumber = "1";
+        PlayerSettings.bundleVersion = "1.1.0";
+        PlayerSettings.Android.bundleVersionCode = 2;
+        PlayerSettings.iOS.buildNumber = "2";
         PlayerSettings.defaultScreenWidth = 1440;
         PlayerSettings.defaultScreenHeight = 900;
         PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
@@ -52,10 +52,12 @@ public static class Pack
         Prepare();
         string dir = Path.GetFullPath("../Builds/" + path);
         Directory.CreateDirectory(Path.GetDirectoryName(dir));
-        var report = BuildPipeline.BuildPlayer(
-            new BuildPlayerOptions { scenes = new[] { Scene }, locationPathName = dir, target = target,
-                                     extraScriptingDefines =
-                                         path.StartsWith("Proof") ? new[] { "FIZZ_PROOF" } : new string[0] });
+        var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
+            scenes = new[] { Scene }, locationPathName = dir, target = target,
+            // Keep WebGL's serialized data and stripped WebAssembly in sync across target switches.
+            options = target == BuildTarget.WebGL ? BuildOptions.CleanBuildCache : BuildOptions.None,
+            extraScriptingDefines = path.StartsWith("Proof") ? new[] { "FIZZ_PROOF" } : new string[0]
+        });
         if (report.summary.result != BuildResult.Succeeded)
             throw new Exception("Failed to build " + target);
         if (target == BuildTarget.WebGL)

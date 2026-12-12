@@ -8,6 +8,7 @@ public partial class Flight : MonoBehaviour
     enum Page
     {
         Title,
+        Guide,
         Play,
         Pause,
         Help,
@@ -59,15 +60,23 @@ public partial class Flight : MonoBehaviour
         SetEco(PlayerPrefs.GetInt("eco", 0) == 1);
         display = new Run();
         display.Begin(1);
-        display.mobs[0].x = 181;
-        display.mobs[0].z = -390;
-        display.mobs[1].x = 20;
-        display.mobs[1].z = -258;
-        display.mobs[2].x = 398;
-        display.mobs[2].z = -194;
-        for (int i = 3; i < Run.Max; i++)
-            if (display.mobs[i].z < 0)
-                display.mobs[i].z += 1000;
+        display.mobs[0].x = -428;
+        display.mobs[0].z = 1570;
+        display.mobs[0].boss = true;
+        display.mobs[1].wait = 0;
+        display.mobs[1].hp = 1;
+        display.mobs[1].x = -250;
+        display.mobs[1].z = 1220;
+        display.mobs[1].kind = 4;
+        display.mobs[1].ace = true;
+        display.mobs[2].wait = 0;
+        display.mobs[2].hp = 1;
+        display.mobs[2].x = -602;
+        display.mobs[2].z = 1228;
+        display.mobs[2].kind = 3;
+        display.mobs[3] = new Run.Mob { x = -570, z = 1238, wait = 0, kind = 2, hp = 1 };
+        for (int j = 4; j < Run.Max; j++)
+            display.mobs[j].wait = -1;
         r.onEvent = Respond;
         StartSurvey();
     }
@@ -107,9 +116,12 @@ public partial class Flight : MonoBehaviour
         touchMove = Vector2.zero;
         leftId = -1;
         rightId = -1;
-        heldPulse = false;
+        heldPulse = heldJump = heldToss = heldHit = heldGrab = false;
         if (p == Page.Play)
+        {
             launchFrame = Time.frameCount;
+            transform.position = V(r.x * .01f, 1.72f + r.y * .01f, r.z * .01f);
+        }
         else
             Save();
     }
@@ -136,9 +148,9 @@ public partial class Flight : MonoBehaviour
         Save();
         effects.Clear();
         Array.Clear(sizes, 0, sizes.Length);
-        yaw = 0;
-        pitch = 9;
-        transform.position = V(0, 1.82f, -6.5f);
+        yaw = r.heading;
+        pitch = r.tilt;
+        transform.position = V(r.x * .01f, 1.72f + r.y * .01f, r.z * .01f);
         noticeTime = 0;
         SetPage(Page.Play);
     }
@@ -174,7 +186,7 @@ public partial class Flight : MonoBehaviour
     static int Degree(float degrees) => (Mathf.RoundToInt(degrees) % 360 + 360) % 360;
     Vector2 touchMove, origin, look;
     int leftId = -1, rightId = -1;
-    bool touchAttack, touchSuck;
+    bool touchAttack, touchSuck, heldJump, heldToss, heldHit, heldGrab;
     void TouchControls()
     {
         touchAttack = touchSuck = false;
@@ -210,9 +222,14 @@ public partial class Flight : MonoBehaviour
                 else if (p.x > W - 326 && p.y > H - 171)
                 {
                 }
-                else if (p.x > W - 135 && p.y > H - 297)
+                else if (p.x > W - 335 && p.y > H - 297)
                 {
-                    heldPulse = true;
+                    if (p.x > W - 135)
+                        heldPulse = true;
+                    else if (p.x > W - 232)
+                        heldJump = true;
+                    else
+                        heldToss = true;
                 }
                 else if (rightId < 0)
                     rightId = t.fingerId;
@@ -252,6 +269,16 @@ public partial class Flight : MonoBehaviour
                 SetPage(Page.Finale);
             else
                 SetPage(Page.Title);
+            return;
+        }
+        if (page == Page.Guide)
+        {
+            if (Input.GetKeyDown(KeyCode.RightArrow))
+                species = (species + 1) % 6;
+            if (Input.GetKeyDown(KeyCode.LeftArrow))
+                species = (species + 5) % 6;
+            if (Input.GetKeyDown(KeyCode.Tab))
+                form = (form + 1) % 4;
             return;
         }
         if (page != Page.Play)
@@ -295,7 +322,7 @@ public partial class Flight : MonoBehaviour
         if (Input.GetKey(KeyCode.DownArrow))
             look.y -= 85 * dt;
         yaw = Mathf.Repeat(yaw + look.x, 360);
-        pitch = Mathf.Clamp(pitch - look.y, -42, 58);
+        pitch = Mathf.Clamp(pitch - look.y, -60, 84);
         float xAxis = (Input.GetKey(KeyCode.D) ? 1 : 0) - (Input.GetKey(KeyCode.A) ? 1 : 0);
         float zAxis = (Input.GetKey(KeyCode.W) ? 1 : 0) - (Input.GetKey(KeyCode.S) ? 1 : 0);
         if (Mobile)
@@ -309,15 +336,25 @@ public partial class Flight : MonoBehaviour
             bob += dt * 10;
         bool hit = Input.GetKey(KeyCode.F) || (Mobile ? touchAttack : Input.GetMouseButton(0));
         bool suck = Input.GetKey(KeyCode.E) || (Mobile ? touchSuck : Input.GetMouseButton(1)) || simple && hit;
-        heldPulse |= Input.GetKeyDown(KeyCode.Space);
+        heldPulse |= Input.GetKeyDown(KeyCode.R);
+        heldJump |= Input.GetKeyDown(KeyCode.Space);
+        heldToss |= Input.GetKeyDown(KeyCode.Q);
+        bool sprint = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ||
+                      (Mobile && touchMove.magnitude > .89f);
+        heldHit |= hit;
+        heldGrab |= suck;
+        if (hit && !r.HasPopper && swingTime <= 0)
+            Swing();
         acc += dt * Run.Hz;
         while (acc >= 1 && r.Playing)
         {
             acc--;
             journal.Input(Degree(yaw), move,
-                          (hit ? Run.Attack : 0) | (suck ? Run.Vacuum : 0) | (heldPulse ? Run.Pulse : 0),
+                          (hit || heldHit ? Run.Attack : 0) | (suck || heldGrab ? Run.Vacuum : 0) |
+                              (heldPulse ? Run.Pulse : 0) | (sprint ? Run.RunFast : 0) |
+                              (heldJump ? Run.Jump : 0) | (heldToss ? Run.Toss : 0),
                           Mathf.RoundToInt(pitch));
-            heldPulse = false;
+            heldPulse = heldJump = heldToss = heldHit = heldGrab = false;
             dirty = true;
         }
         saveIn -= dt;
@@ -332,7 +369,8 @@ public partial class Flight : MonoBehaviour
     }
     void LateUpdate()
     {
-        View(page == Page.Play || page == Page.Title || page == Page.Finale ? Time.deltaTime : 0);
+        View(page == Page.Play || page == Page.Title || page == Page.Finale || page == Page.Guide ? Time.deltaTime
+                                                                                                  : 0);
     }
     void CloseSheet()
     {

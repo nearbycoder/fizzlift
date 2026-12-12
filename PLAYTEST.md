@@ -1,27 +1,44 @@
-# What the pilots found
+# Fizzlift 1.1 playtest
 
-The first fast pilot finished the route in seven shifts. Shockwave kills could fill the meter for another shockwave. Production and kill goals fell behind the rising output of the press.
+All 43 command-driven campaigns earned the six crowns and reached the festival. The median finish took 27 shifts. Across 1,176 shifts, the pilots recorded 402,918 kills and shipped 2,134,537 bottles. The simulation ran 2,738,400 ticks at 20 Hz, equivalent to 38.03 hours of play. Menus and pauses are excluded.
 
-The final rules prevent the meter from charging during overdrive. Each stop requires an order, a hunt, three different aces and a boss. Buying every available upgrade cannot replace these fights. The three ace fights require separate shifts, so even ideal inputs need at least 18 minutes of active play. The sequence gives each new monster a chance to change how you aim before the next species arrives.
+## Reproduce the runs
 
-## Reproduce the tests
+Run `Tools/test.sh --sweep` for the full suite or `Tools/test.sh -v` for three campaigns with purchases, downtime and queues by shift. [Pilot](Tools/Pilot.cs) runs the same [rules](Game/Assets/Scripts/Core/) used in Unity. The [driver](Tools/Driver.cs) uses legal player commands. Seeds change the pilot's choices. It can see positions and shield state in every direction.
 
-Run `Tools/test.sh --sweep` to compile the same C# simulation used in the player and run 43 campaigns. Use `Tools/test.sh -v` for three representative runs with queue sizes, press downtime, purchases and sales after each shift. The [pilot](Tools/Pilot.cs) chooses legal inputs, buys equipment between shifts and attempts departure both before and after qualification.
-
-| Pilot | Campaigns | Reaction and input model | Shifts to finish |
+| Driver | Campaigns | Decisions | Shifts |
 |---|---:|---|---:|
-| Fast | 1 | Aims every 50 ms with immediate turns and Turbo press | 19 |
-| Delayed | 21 | Aims every 250 ms with turn limits, aim error and varying perks | 18–22 |
-| Intermittent | 21 | Aims every 500 ms with larger errors, skips a quarter of decisions on average and uses Golden hour | 23–25 |
+| Immediate | 1 | Every 50 ms, instant turns, always picks Turbo press | 28 |
+| Delayed | 21 | Every 200 ms, limited turns, aim error, varied perks | 25–28 |
+| Intermittent | 21 | Every 400 ms, larger aim error, skips one decision in five on average, picks Golden hour | 26–30 |
 
-All 43 runs defeated all six bosses. They reached the first purchase price in 13–23 seconds, with purchases available at the next shift break. These bots can see target positions in every direction and know when the shield is up. They test pacing, economy and reachability. Only human players can judge how satisfying the hunts and rewards feel.
+| Shifts to finish | 25 | 26 | 27 | 28 | 29 | 30 |
+|---|---:|---:|---:|---:|---:|---:|
+| Campaigns | 2 | 10 | 11 | 12 | 7 | 1 |
 
-The idle test earned nothing over six shifts. A stationary pilot holding all actions stayed at stop one for twelve shifts. The suite also tests impossible input values, buying mid-shift, early departure, truncated saves, a forged departure with a recomputed checksum, reconstruction of finished runs and the next season reset.
+The quickest route to a kill can leave the line idle. In these runs the immediate pilot spent eight shifts at Lime Lagoon, where blends first matter. Some slower pilots finished sooner. All bought all 85 ranks and earned 17 or 18 stars. A useful human test is whether players notice the blend requirement and choose to alternate fruit on their own.
 
-## Save model and limits
+## First trip and late pressure
 
-[Journal.cs](Game/Assets/Scripts/Core/Journal.cs) stores a run-length encoded command history. A checksum catches accidental changes. Loading rebuilds kills, production, upgrades, orders, money and crowns from the recorded commands, rejecting illegal transactions. No wall-clock bonus or editable level field grants progress. This is a local single-player game. Someone can still copy a completed replay, automate valid inputs or modify the program. There is no competitive leaderboard or server authority.
+The campaign drivers made a sale after 12.45–16.40 seconds, enough for the first Thump upgrade at the break. A separate [walkthrough](Tools/Walkthrough.cs) limits turn speed and adds pauses to inspect the press. The second route deliberately misses the throw, recovers the crate and carries it in.
 
-## Player checks
+| First trip | Kill | Load | Take crate | Sale | Distance |
+|---|---:|---:|---:|---:|---:|
+| Guided, 160°/s | 9.65 s | 12.15 s | 18.35 s | 21.80 s | 53.30 m |
+| Slower, 80°/s | 17.10 s | 23.75 s | 36.70 s | 46.00 s | 61.19 m |
 
-The Mac proof build rendered the opening, shop, route, late swarm and finale. The gameplay clip uses a separate camera pilot driving the same rules in Unity. Chrome exercised WebGL movement, firing, suction, pausing and touch emulation, including a reload and resume. The native Windows, Linux, Android and unsigned iOS builds were compiled and checked as artifacts. They still need native playtesting.
+The [gameplay clip](docs/art/hunt.mp4) replays the guided trip, then cuts to a 13.5-second Solar Summit sample with 105 kills, 45 carried fruit and 48 bottles shipped. The faster pace comes from purchased equipment and full lines. These tests measure reachability and pacing. They cannot establish how enjoyable the game feels to people.
+
+## Progress and saves
+
+A stop requires the shipment, featured kills, blends where applicable, three ace victories on distinct shifts and the boss crown. A new campaign therefore needs at least 18 shifts. The boss stops at half health until the guard is cleared. Overdrive kills cannot refill Burst. A chain tip requires a sale.
+
+The [rule tests](Tools/FactoryChecks.cs) cover gallery access, jumping, stamina, boundaries, throws, missed cargo, unpaid goods, night, multiple lines, delivery upgrades, bosses and save migration. Six idle shifts earned nothing. Holding actions in place for twelve shifts left the pilot at stop one. Buying during a shift, illegal inputs, early departure, truncated histories and a forged departure with a recomputed checksum were rejected. The suite also reloads completed campaigns and starts a harder season.
+
+[Journal](Game/Assets/Scripts/Core/Journal.cs) records commands, then reconstructs the economy and progress through the same rules on load. A checksum catches corruption. Two generated 1.0 saves are part of the tests. Six additional local 1.0 snapshots also loaded and replayed. The original rules remain frozen for imports. This is an offline, open-source game. Copying a legal replay, automating inputs or modifying the executable remains possible.
+
+## Rendering and platform coverage
+
+`Tools/proof.sh` captures the six species, variants, bosses, ace equipment, first-person upgrades and representative game states on macOS. Its separate rendering test sets all equipment to maximum and uses Swarm call at Solar Summit. It holds the simulation and camera still while 143 live creatures animate. After 45 warm-up frames, 240 frames at 1440 × 900 on an Apple M5 Max measured 17.06 ms median and 18.58 ms at the 95th percentile with a 60 fps target. This measures a specific scene on one machine.
+
+Chrome tests exercised the WebGL player with mouse, keyboard and emulated touch, including pause, reload and resume. The site was checked from 320 to 1920 pixels wide. Windows, Linux, Android and unsigned iOS were compiled and inspected as packages. Those platforms still need native playtesting.

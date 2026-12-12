@@ -14,37 +14,30 @@ public partial class Flight
 #if FIZZ_PROOF && UNITY_STANDALONE
         if (showcase == "Hero")
         {
-            transform.position = V(-1.69f, 2.08f, -6.72f);
-            transform.rotation = Q(-6, 5);
+            transform.position = V(-6.118f, 2.24f, 6.48f);
+            transform.rotation = Q(-2, 1);
             eye.fieldOfView = 60;
             Scenery();
-            void Monster(int k, float a, float b, float c, float size, float roll, bool king = false)
-            {
-                Vector3 p = transform.TransformPoint(V(a, b, c));
-                var rot = Q(3 + 12 * a, 0, roll);
-                Draw(mobNames[k], p, rot, U(size));
-                if (king)
-                    Draw("crown", p + rot * V(0, .94f * size, 0), rot, U(size * 1.15f));
-                Shadow(p, 2.56f * size, 1.73f * size);
-            }
-            Monster(1, .145f, -.46f, 3.78f, 1.07f, -16);
-            Monster(2, 3.07f, .67f, 4.71f, 1.06f, 16);
-            Monster(4, 2.26f, -.654f, 3.736f, 1.11f, -12);
-            Monster(0, .903f, -.314f, 2.774f, 1.099f, 10, true);
-            for (int i = 0; i < 13; i++)
-                Prop("star",
-                     transform.TransformPoint(
-                         V(.912f + 1.068f * Mathf.Sin(i * 2.4f), .12f + .86f * Mathf.Cos(i * 2.4f), 2.34f)),
-                     0, .116f + i % 4 * .04f);
+            Array.Clear(sizes, 0, sizes.Length);
+            Monsters(0);
         }
         else
         {
             int k = showcase[0] - '0';
-            eye.backgroundColor = C(new[] { "40DEC9", "FEC62A", "FF8556", "63D7F4", "FFCD2C", "70E5CC" }[k]);
+            eye.backgroundColor = C("1B2A2D");
             transform.position = V(0, .15f, -3);
             transform.rotation = Q();
-            eye.fieldOfView = 37;
-            Draw(mobNames[k], Vector3.zero, Q(9, 0, 9), U(1));
+            eye.fieldOfView = new float[] { 62, 54, 74, 56, 58, 61 }[k];
+            int strain = showcase.Length == 1 ? 0 : showcase[1] - 48;
+            if (strain == 3)
+                eye.fieldOfView += k == 2 ? 3 : k == 1 ? 8 : 6;
+            Beast(k, strain,
+                  V(.053f,
+                    k == 5   ? -.317f
+                    : k == 4 ? -.357f
+                             : -.106f,
+                    0),
+                  Q(15, 3, 0), U(1), Vector4.zero, Color.white);
         }
 #endif
     }
@@ -65,49 +58,118 @@ public partial class Flight
     IEnumerator Checks(string dir)
     {
         yield return new WaitForSeconds(1);
-        foreach (string name in new[] { "0", "1", "2", "3", "4", "5", "Hero", "Title", "Deck", "Play", "Shop",
-                                        "Board", "Atlas", "Help", "Peak", "Burst", "Finale" })
+        foreach (string name in new[] { "0",        "1",      "2",     "3",       "4",     "5",       "01",
+                                        "02",       "11",     "12",    "21",      "22",    "31",      "32",
+                                        "41",       "42",     "51",    "52",      "03",    "13",      "23",
+                                        "33",       "43",     "53",    "Hero",    "Title", "Guide",   "BossGuide",
+                                        "Gauntlet", "Popper", "Dash",  "Shell",   "Spark", "Stamp",   "Deck",
+                                        "Play",     "Floor",  "Lift",  "Balcony", "Hunt",  "Freight", "Night",
+                                        "Swarm",    "Packed", "Shop",  "Shop2",   "Board", "Atlas",   "Help",
+                                        "Peak",     "Burst",  "Finale" })
         {
-            showcase = name.Length == 1 || name == "Hero" ? name : "";
-            hideHud = name == "Deck" || showcase != "";
+            showcase = char.IsDigit(name[0]) || name == "Hero" ? name : "";
+            hideHud = name == "Deck" || name == "Balcony" || showcase != "";
+            factoryShop = name == "Shop2";
+            noticeTime = shake = blast = sale = swingTime = recoil = 0;
+            effects.Clear();
+            string save = name;
             if (showcase == "")
+            {
+                if (name == "Shop2")
+                    save = "Shop";
+                if (name == "Guide" || name == "BossGuide")
+                {
+                    species = name == "Guide" ? 4 : 3;
+                    form = name == "Guide" ? 1 : 3;
+                }
+                if (Enum.TryParse(name, out Page parsed))
+                    page = parsed;
+                else
+                    page = name == "Shop2" ? Page.Shop : name == "BossGuide" ? Page.Guide : Page.Play;
+                if (name == "Packed")
+                    save = "Wave";
+                if (name == "Burst")
+                    save = "Swarm";
+                if (!File.Exists(Path.Combine(dir, save + ".run")) && page == Page.Play)
+                    save = "Play";
+                string path = Path.Combine(dir, save + ".run");
+                if (File.Exists(path))
+                {
+                    journal = Journal.Read(File.ReadAllText(path));
+                    r.onEvent = Respond;
+                    selected = r.stage;
+                }
+                yaw = r.heading;
+                pitch = r.tilt;
                 switch (name)
                 {
-                case "Deck":
-                case "Play":
-                    page = Page.Play;
+                case "Dash":
+                case "Shell":
+                case "Spark":
+                    r.stamps = Array.IndexOf(Run.Aces, name);
+                    r.todayKills = 4;
+                    journal.Input(0, 360, 0, 4);
+                    r.x = 0;
+                    r.z = 1125;
                     yaw = 0;
-                    pitch = 9;
-                    transform.position = V(0, 1.82f, -6.5f);
+                    pitch = 6;
                     break;
-                case "Peak":
+                case "Stamp":
+                    r.x = -2496;
+                    r.z = -1326;
+                    yaw = 281;
+                    pitch = -9;
+                    break;
+                case "Gauntlet":
+                case "Popper":
+                    r.rank[0] = 1;
+                    r.rank[2] = 3;
+                    r.rank[15] = name == "Popper" ? 1 : 0;
+                    r.charge = 51;
+                    r.x = 389;
+                    r.z = 533;
+                    yaw = 194;
+                    pitch = 6;
+                    break;
+                case "Floor":
+                    r.x = -489;
+                    r.z = 1212;
+                    yaw = 159;
+                    pitch = 6;
+                    break;
+                case "Lift":
+                    r.x = 526;
+                    r.z = -1102;
+                    yaw = 207;
+                    pitch = 0;
+                    break;
+                case "Night":
+                    r.left = 162;
+                    r.x = 703;
+                    r.z = 647;
+                    yaw = 214;
+                    pitch = 0;
+                    break;
+                case "Balcony":
+                case "Packed":
+                    r.x = -2494;
+                    r.z = 1723;
+                    r.y = 690;
+                    yaw = 127;
+                    pitch = 16;
+                    r.focus = -1;
+                    break;
                 case "Burst":
-                    page = Page.Play;
-                    pitch = 12;
-                    yaw = 0;
-                    break;
-                default:
-                    page = (Page)Enum.Parse(typeof(Page), name);
+                    journal.Input(r.heading, 360, 7);
                     break;
                 }
-            string path = Path.Combine(dir, name + ".run");
-            if (File.Exists(path))
-            {
-                journal = Journal.Read(File.ReadAllText(path));
-                r.onEvent = Respond;
-                selected = r.stage;
+                transform.position = V(r.x * .01f, 1.72f + r.y * .01f, r.z * .01f);
+                Array.Clear(sizes, 0, sizes.Length);
             }
-            if (name == "Burst")
-            {
-                for (int i = 0; i < 4; i++)
-                    journal.Input(0, 360, 7);
-            }
-            if (name == "Peak" || name == "Burst")
-                transform.position = V(r.x * .01f, 1.82f, r.z * .01f);
             yield return new WaitForSeconds(name == "Burst" ? .12f : .38f);
             yield return new WaitForEndOfFrame();
             var image = ScreenCapture.CaptureScreenshotAsTexture();
-            if (name.Length == 1)
+            if (char.IsDigit(name[0]))
             {
                 int h = image.height;
                 var square = new Texture2D(h, h, TextureFormat.RGB24, false);
@@ -120,9 +182,56 @@ public partial class Flight
                 File.WriteAllBytes(Path.Combine(dir, name + ".png"), image.EncodeToPNG());
             Destroy(image);
         }
+        if (Directory.Exists(Path.Combine(dir, "bench")))
+            yield return MeasureCrowd(dir);
         if (Directory.Exists(Path.Combine(dir, "take")))
             yield return Film(dir);
         Application.Quit();
+    }
+    // Measure the cost of drawing a moving crowd at the last stop. Simulation is
+    // frozen after the first pod empties, so the camera and population stay fixed.
+    IEnumerator MeasureCrowd(string dir)
+    {
+        page = Page.Play;
+        Array.Clear(sizes, 0, sizes.Length);
+        noticeTime = 0;
+        // Stress the highest legal feed capacity independently of the pilot's purchase order.
+        journal = new Journal();
+        r.stage = 5;
+        Array.Copy(Run.Caps, r.rank, Run.Gear.Length);
+        journal.Start(1);
+        for (int t = 0; t < 120; t++)
+            journal.Input(14, 360, 0, 4);
+        if (Array.FindAll(r.mobs, m => m.Live).Length != r.Slots)
+            throw new Exception("Incomplete last pod");
+        r.x = 0;
+        r.z = 450;
+        transform.position = V(0, 1.72f, 4.5f);
+        yaw = 0;
+        pitch = 4;
+        int count = 0;
+        foreach (var m in r.mobs)
+            if (m.Live)
+                count++;
+        SetEco(false);
+        for (int i = 0; i < 45; i++)
+            yield return null;
+        var times = new double[240];
+        double last = Time.realtimeSinceStartupAsDouble;
+        for (int i = 0; i < times.Length; i++)
+        {
+            yield return null;
+            double now = Time.realtimeSinceStartupAsDouble;
+            times[i] = (now - last) * 1000;
+            last = now;
+        }
+        Array.Sort(times);
+        Debug.Log(
+            $"Crowd {count} mobs, {Screen.width}x{Screen.height}, {SystemInfo.graphicsDeviceName}, 240 frames p50 {times[119]:F2} ms p95 {times[227]:F2} ms");
+        yield return new WaitForEndOfFrame();
+        var image = ScreenCapture.CaptureScreenshotAsTexture();
+        File.WriteAllBytes(Path.Combine(dir, "Crowd.png"), image.EncodeToPNG());
+        Destroy(image);
     }
     IEnumerator Film(string dir)
     {
@@ -132,60 +241,41 @@ public partial class Flight
         showGuide = false;
         hideHud = false;
         string[] scenes = { "Play", "Peak" };
-        for (int scene = 0; scene < scenes.Length; scene++)
+        int frame = 0;
+        foreach (string scene in scenes)
         {
-            journal = Journal.Read(File.ReadAllText(Path.Combine(dir, scenes[scene] + ".run")));
+            journal = Journal.Read(File.ReadAllText(Path.Combine(dir, scene + ".run")));
             r.onEvent = Respond;
             effects.Clear();
+            Array.Clear(sizes, 0, sizes.Length);
             anim = 4;
-            noticeTime = 0;
-            pitch = 9;
-            yaw = 0;
-            transform.position = V(0, 1.82f, -6.5f);
-            for (int frame = 0; frame < 240; frame++)
+            noticeTime = bob = sale = swingTime = 0;
+            pitch = r.tilt;
+            yaw = r.heading;
+            transform.position = V(r.x * .01f, 1.72f, r.z * .01f);
+            string[] trace = File.ReadAllLines(Path.Combine(dir, scene + ".trace"));
+            int tick = 0;
+            for (int local = 0; local < trace.Length * 3 / 2; local++, frame++)
             {
-                if (frame % 3 != 2)
+                if (local % 3 != 2)
                 {
-                    int best = 99999;
-                    float target = 0, tilt = 9;
-                    int move = 360;
-                    foreach (var m in r.mobs)
-                    {
-                        if (!m.Live)
-                            continue;
-                        int dx = m.x - r.x, dz = m.z - r.z, n = Run.Len(dx, dz);
-                        float a = Mathf.Atan2(dx, dz) * Mathf.Rad2Deg;
-                        int score =
-                            (int)(Mathf.Abs(Mathf.DeltaAngle(yaw, a)) * 14 + n * .24f) - (m.ace ? 630 : 0);
-                        if (score < best)
-                        {
-                            best = score;
-                            target = a;
-                            tilt = Mathf.Clamp(Mathf.Atan2(85, n) * Mathf.Rad2Deg, 5, 26);
-                        }
-                    }
-                    if (r.bag.Count >= r.Capacity || frame % 120 > 93 && r.bag.Count > 0)
-                    {
-                        target = Mathf.Atan2(-r.x, Run.Hopper - r.z) * Mathf.Rad2Deg;
-                        tilt = 7;
-                    }
-                    if (frame > 11 && frame < 34)
-                        move = 0;
-                    if (frame > 120 && frame < 144)
-                        move = 90;
-                    yaw = Mathf.MoveTowardsAngle(yaw, target, 5.4f);
-                    pitch = Mathf.MoveTowards(pitch, tilt, 2.3f);
-                    journal.Input(Degree(yaw), move, 7, Mathf.RoundToInt(pitch));
+                    int[] cmd = Array.ConvertAll(trace[tick++].Split(' '), int.Parse);
+                    if (!journal.Input(cmd[0], cmd[1], cmd[2], cmd[3]))
+                        throw new Exception("Bad replay command");
+                    if (cmd[1] != 360)
+                        bob += .5f;
                     noticeTime -= .05f;
+                    yaw = cmd[0];
+                    pitch = cmd[3];
                 }
                 yield return new WaitForEndOfFrame();
                 var texture = ScreenCapture.CaptureScreenshotAsTexture();
-                File.WriteAllBytes(Path.Combine(dir, "take", (frame + 240 * scene).ToString("D4") + ".jpg"),
-                                   texture.EncodeToJPG(95));
+                File.WriteAllBytes(Path.Combine(dir, "take", frame.ToString("D4") + ".jpg"),
+                                   texture.EncodeToJPG(94));
                 Destroy(texture);
             }
             Debug.Log("Filmed " + r.todayKills + " kills and " + r.todaySold + " sales at " +
-                      Run.Places[r.stage]);
+                      Run.Places[r.stage] + " through frame " + frame);
         }
         Time.captureFramerate = 0;
     }

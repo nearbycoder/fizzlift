@@ -8,23 +8,28 @@ namespace Fizzlift
 public sealed class Journal
 {
     public Run run = new Run();
-    const int BuyCode = 360 * 361 * 8 * 16, StartCode = BuyCode + 8, FlyCode = StartCode + 3,
+    const int BuyCode = 360 * 33 * 19 * 64, StartCode = BuyCode + 16, FlyCode = StartCode + 3,
               AgainCode = FlyCode + 1;
     readonly List<byte> data = new List<byte>();
     int last = -1;
+    string prior = "";
     public bool Advance() => Command(FlyCode);
     public bool Start(int p) => p >= 0 && p < 3 && Command(StartCode + p);
-    public bool Buy(int i) => i >= 0 && i < 8 && Command(BuyCode + i);
+    public bool Buy(int i) => i >= 0 && i < Run.Gear.Length && Command(BuyCode + i);
     public bool Season() => Command(AgainCode);
-    public bool Input(int yaw, int move, int keys,
-                      int pitch = 14) => yaw >= 0 && yaw < 360 && move >= 0 && move <= 360 && keys >= 0 &&
-                                         keys <= 7 && pitch >= -42 && pitch <= 63 &&
-                                         Command(yaw + 360 * (move + 361 * (keys + 8 * ((pitch + 45) / 7))));
+    public bool Input(int yaw, int move, int keys, int pitch = 14)
+    {
+        if (yaw < 0 || yaw >= 360 || move < 0 || move > 360 || keys < 0 || keys > 63 || pitch < -60 || pitch > 84)
+            return false;
+        int step = move == 360 ? 32 : ((move * 32 + 180) / 360) % 32;
+        return Command(yaw + 360 * (step + 33 * ((pitch + 64) / 8 + 19 * keys)));
+    }
     bool Command(int n)
     {
         if (n < BuyCode)
         {
-            if (!run.Tick(n % 360, n / 360 % 361, n / (360 * 361) % 8, (n / (360 * 361 * 8)) * 7 - 42))
+            int step = n / 360 % 33;
+            if (!run.Tick(n % 360, (step * 360 + 16) / 32, n / (360 * 33 * 19), n / (360 * 33) % 19 * 8 - 60))
                 return false;
         }
         else if (n < StartCode)
@@ -71,12 +76,23 @@ public sealed class Journal
     public string Encode()
     {
         var b = data.ToArray();
-        return "FL1." + Hash(b, b.Length).ToString("X8") + "." + Convert.ToBase64String(b);
+        return "FL2." + Hash(b, b.Length).ToString("X8") + "." + Convert.ToBase64String(b) + "|" + prior;
     }
     public static Journal Read(string s)
     {
-        if (string.IsNullOrEmpty(s) || s.Length < 13 || !s.StartsWith("FL1.") || s[12] != '.')
+        if (string.IsNullOrEmpty(s))
             return null;
+        if (s.StartsWith("FL1."))
+            return Migrate(s);
+        if (s.Length < 14 || !s.StartsWith("FL2.") || s[12] != '.')
+            return null;
+        int split = s.IndexOf('|');
+        if (split < 13)
+            return null;
+        var j = split + 1 == s.Length ? new Journal() : Migrate(s.Substring(split + 1));
+        if (j == null)
+            return null;
+        s = s.Substring(0, split);
         byte[] b;
         try
         {
@@ -88,7 +104,7 @@ public sealed class Journal
         }
         if (b.Length % 4 != 0 || Hash(b, b.Length).ToString("X8") != s.Substring(4, 8))
             return null;
-        var j = new Journal();
+
         for (int i = 0; i < b.Length; i += 4)
         {
             int n = b[i] | (b[i + 1] << 8) | (b[i + 2] << 16);
@@ -98,6 +114,63 @@ public sealed class Journal
                 if (!j.Command(n))
                     return null;
         }
+        return j;
+    }
+
+    // Verify old runs against their frozen rules before importing. A live shift reopens at the entry.
+    static Journal Migrate(string s)
+    {
+        var old = Legacy.Journal.Read(s)?.run;
+        if (old == null)
+            return null;
+        var j = new Journal { prior = s };
+        var r = j.run;
+        r.stage = old.stage;
+        r.day = old.day;
+        r.daysHere = old.daysHere;
+        r.cycle = old.cycle;
+        r.record = old.record;
+        r.earned = old.earned;
+        r.score = old.score;
+        r.kingKills = old.kingKills;
+        r.crowned = old.crowned;
+        r.stamps = old.stamps;
+        r.stars = old.stars;
+        r.won = old.won;
+        r.totalKills = old.totalKills;
+        r.totalSold = old.totalSold;
+        r.totalMix = old.totalMix;
+        r.rares = old.rares;
+        r.kills = old.kills;
+        r.logStars = old.logStars;
+        r.shipped = old.shipped;
+        r.featured = old.featured;
+        r.mixed = old.mixed;
+        Array.Copy(old.rank, r.rank, old.rank.Length);
+        if (old.day > 0)
+        {
+            r.rank[15] = 1;
+            r.rank[3] = Math.Max(2, r.rank[3]);
+        }
+        while (r.Capacity < old.bag.Count && r.rank[3] < Run.Caps[3])
+            r.rank[3]++;
+        r.charge = old.charge;
+        foreach (var f in old.bag)
+            r.bag.Add(new Run.Seed { kind = f.kind, rare = f.rare });
+        foreach (var f in old.line)
+            r.bays[0].line.Enqueue(new Run.Seed { kind = f.kind, rare = f.rare });
+        if (old.Playing)
+        {
+            r.day--;
+            r.daysHere--;
+            r.Begin(old.perk);
+            r.left = Math.Min(r.ShiftLength, old.left + Run.LastCall);
+            r.stamped = old.stamped;
+        }
+        r.todayBest = old.todayBest;
+        r.todayCoins = old.todayCoins;
+        r.todayKills = old.todayKills;
+        r.todaySold = old.todaySold;
         return j;
     }
 }

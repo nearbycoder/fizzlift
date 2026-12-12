@@ -40,8 +40,9 @@ public partial class Flight
         }
         string hint = r.Complete     ? "Crown secured. Spend your coins here or take them to the next stop."
                       : r.Qualified  ? "The boss is waiting. Follow HUNT and finish it before the bell."
-                      : r.stamps < 3 ? "Kill 8 to summon an ace. Take down one per shift. Three aces and a " +
-                                       "full order call out the boss."
+                      : r.stamps < 3 ? "Kill " + r.AceThreshold +
+                                           " to summon an ace. Take down one per shift. Three aces and a " +
+                                           "full order call out the boss."
                       : r.mixed < r.Mix
                           ? "Alternate core colors in the press. Each change makes a blend for double pay."
                           : "Keep shipping and hunt the local species to summon the boss.";
@@ -54,9 +55,10 @@ public partial class Flight
                 perk = i;
             Note(Run.PerkText[i], a, y + 439, 158, 27, 16, Ink, M);
         }
-        string bonus = r.Bonus ? "Chain tip earned    +$" + Num(r.Gift)
-                               : "Chain " + r.BonusGoal + " kills for a $" + Num(r.Gift) + " tip";
-        Note(bonus + "      /      " + r.line.Count + " cores queued      /      $" + Num(r.score) + " to spend",
+        string bonus = r.Bonus && r.todaySold > 0
+                           ? "Chain tip earned    +$" + Num(r.Gift)
+                           : "Chain " + r.BonusGoal + " kills and ship for a $" + Num(r.Gift) + " tip";
+        Note(bonus + "      /      " + r.Queued + " cores queued      /      $" + Num(r.score) + " to spend",
              x + 42, y + 471, 989, 42, 19, Blue);
         if (Button("UPGRADES", x + 37, y + 530, 235, 65, Mint, 26))
         {
@@ -86,29 +88,47 @@ public partial class Flight
         case 1:
             return "Hit " + (n + 1) + " extra " + (n == 0 ? "foe" : "foes");
         case 2:
-            return "Sip range   " + ((r.Reach + 105) * .01f).ToString("0.0") + " m";
+            return "Pull range   " + ((345 + (n + 1) * 122) * .01f).ToString("0.0") + " m";
         case 3:
-            return "Carry " + (r.Capacity + 3) + " cores";
+            return "Carry " + (r.Capacity + n + 2) + " kills";
         case 4:
-            return "Press " + (9 + (n + 1) * 4 + (n + 1) * (n + 1) / 2) * 5 + " / min";
+            return "Press " + (6 + (n + 1) * 4 + (n + 1) * (n + 1) / 2) * 5 + " / min";
         case 5:
-            return (n + 2) + " bottles per core";
+            return (n + 2) + " bottles per kill";
         case 6:
-            return "Run at " + ((r.Speed + 4) * .2f).ToString("0.0") + " m/s";
+            return "Walk at " + ((r.Speed + 3) * .2f).ToString("0.0") + " m/s";
+        case 8:
+            return n == 2 ? "Ship straight to the lift" : "Add 3.06 m of belt";
+        case 9:
+            return (r.Presses + 1) + " parallel lines";
+        case 10:
+            return "Add 12s of daylight";
+        case 11:
+            return (10 + 4 * n) + " more per delivery";
+        case 12:
+            return "+1.1s of sprint";
+        case 13:
+            return "+1.6 m throw distance";
+        case 14:
+            return "Case fits " + (r.CaseSize + 15);
+        case 15:
+            return "Fire from 18 m away";
         default:
             return "Fly " + (n + 1) * 12 + " cores / min";
         }
     }
+    bool factoryShop;
     void Shop(float x, float y)
     {
-        Sheet(x, y, "WORKSHOP", "$" + Num(r.score) + "   IN POCKET");
-        for (int i = 0; i < 8; i++)
+        Sheet(x, y, factoryShop ? "WORKSHOP   /   2" : "WORKSHOP   /   1", "$" + Num(r.score) + "   IN POCKET");
+        for (int slot = 0; slot < 8; slot++)
         {
-            float a = x + 36 + (i % 2) * 506, b = y + 120 + (i / 2) * 99;
+            int i = slot + (factoryShop ? 8 : 0);
+            float a = x + 36 + (slot % 2) * 506, b = y + 120 + (slot / 2) * 99;
             bool max = r.rank[i] >= Run.Caps[i], locked = r.Need(i) > r.stage,
                  can = !max && !locked && r.score >= r.Cost(i);
             RectFill(a, b, 493, 91, White, 16);
-            Txt(Run.Gear[i], a + 17, b + 7, 162, 36, 25, Ink, L);
+            Txt(Run.Gear[i], a + 17, b + 7, 197, 36, 24, Ink, L);
             Txt(r.rank[i] + " / " + Run.Caps[i], a + 190, b + 7, 87, 34, 17, Blue, R);
             Note(max ? "Fully upgraded" : Gain(i), a + 17, b + 42, 284, 35, 18, Dim);
             string text = max ? "MAX" : locked ? "STOP " + (r.Need(i) + 1) : "$" + Num(r.Cost(i));
@@ -123,10 +143,10 @@ public partial class Flight
                 Save();
             }
         }
-        string hint = r.peakLine >= 25    ? "Cores piled up. Faster rollers will clear the queue."
-                      : r.todayIdle > 300 ? "The press ran dry. Try Vortex for longer reach."
-                                          : "Upgrade Twin taps to sell more soda per core.";
-        Note(hint, x + 46, y + 528, 677, 68, 21, Blue);
+        if (Button("1    HUNT & BOTTLE", x + 37, y + 531, 333, 63, factoryShop ? White : Mint, 23))
+            factoryShop = false;
+        if (Button("2    FACTORY & GEAR", x + 388, y + 531, 353, 63, factoryShop ? Mint : White, 23))
+            factoryShop = true;
         if (Button("BACK", x + 785, y + 531, 249, 63, Yellow))
             SetPage(back);
     }
@@ -183,27 +203,26 @@ public partial class Flight
         }
         if (Button("SAVE & HOME", x + 40, y + 410, 400, 63, Mid))
             SetPage(Page.Title);
-        Note("Kills  " + r.totalKills + "    /    Sold  " + r.totalSold + "    /    Blends  " + r.totalMix, x + 17,
-             y + 500, 446, 45, 18, Blue, M);
+        Note("Kills  " + r.totalKills + "    /    Sold  " + r.totalSold + "    /    Blends  " + r.totalMix,
+             x + 17, y + 500, 446, 45, 18, Blue, M);
     }
     void Help(float x, float y)
     {
-        Sheet(x, y, "FIELD GUIDE", "60 SECONDS PER SHIFT");
-        string[] head = { "01   HUNT", "02   SIP", "03   SHIP", "04   BURST", "05   ASCEND" };
+        Sheet(x, y, "HOW TO PLAY", "80s DAY   +   12s LAST CALL");
+        string[] head = { "01   HUNT", "02   LOAD", "03   SHIP", "04   BURST", "05   FLY" };
         string[] body = {
-            (Mobile ? "Move with your left thumb. Drag right to aim. Hold POP"
-                    : "Move with WASD and aim with the mouse. Hold left click or F") +
-                " to kill. Close hits deal double damage. Gold halos mark rare cores.",
-            (Mobile ? "Hold SIP" : "Hold right click or E") +
-                (" to vacuum nearby cores. Walking over one works too. Turn on Combined controls in Settings " +
-                 "to sip while firing."),
-            "Walk to the striped press or face it and hold Sip within 11 m. The press bottles and sells for " +
-            "you. Color changes pay double. Your bag and queue carry over.",
-            "Chain kills within 2.9 seconds for a tip. When the meter fills, " +
-                (Mobile ? "tap BURST" : "press Space") +
-                " to blast nearby foes and speed up the press. The last 14 seconds bring rare swarms.",
-            "Kill 8 in a shift to call an ace. Kill three aces on separate shifts and fill the local order to " +
-            "summon the boss. Defeat it to fly onward."
+            (Mobile ? "Move left stick, drag right to look. Push all the way to sprint. Hold HIT"
+                    : "WASD to move, mouse to look, Shift to sprint, Space to jump. Hold left click or F") +
+                " to punch up close. Gold halos mark valuable kills.",
+            (Mobile ? "Hold GRAB" : "Hold right click or E") +
+                " near a fallen monster. Walk it to the striped rollers behind the press, or throw it with " +
+                (Mobile ? "TOSS." : "Q.") + " Missed throws can be picked up again.",
+            "Follow the belt. Grab the crate when a bottle lands, then walk or throw it into DISPATCH. Mixed " +
+                "flavors pay double. Unfinished orders carry over.",
+            "Chain kills and make a sale for a tip. At full charge, " + (Mobile ? "tap BURST" : "press R") +
+                " to blast nearby enemies and speed up the line. No more deliveries after dark.",
+            "Kill four in a shift to summon an ace, eight on later stops. Kill three aces on separate shifts " +
+                "and fill the local order. Defeat the boss to fly onward."
         };
         for (int i = 0; i < 5; i++)
         {
@@ -211,7 +230,8 @@ public partial class Flight
             Txt(head[i], x + 40, b, 200, 76, 27, Blue, L);
             Note(body[i], x + 249, b, 775, 76, 19, Ink);
         }
-        Note(Mobile ? "Tap II to pause and save." : "P or Esc pauses. Use the arrows to look without a mouse.",
+        Note(Mobile ? "Tap II to pause and save."
+                    : "P or Esc pauses. Hold Tab for live orders. Arrow keys also aim.",
              x + 41, y + 530, 695, 67, 19, Dim);
         if (Button("GOT IT", x + 783, y + 531, 249, 63, Yellow))
             CloseSheet();

@@ -4,10 +4,10 @@ using System.Collections.Generic;
 namespace Fizzlift
 {
 // Integer centimetres, 20 Hz. All game rules (including purchases) run here.
-public sealed class Run
+public sealed partial class Run
 {
-    public const int Hz = 20, Count = 6, Duration = 60 * Hz, Hopper = 575, Radius = 1230, Max = 56;
-    public const int Attack = 1, Vacuum = 2, Pulse = 4;
+    public const int Hz = 20, Duration = 80 * Hz, Count = 6, Max = 168;
+    public const int Attack = 1, Vacuum = 2, Pulse = 4, RunFast = 8, Jump = 16, Toss = 32;
     public static readonly string[] Places = { "Tangerine Pier", "Lime Lagoon",  "Bluebell Bluffs",
                                                "Plum Hollow",    "Pitaya Peaks", "Solar Summit" };
     public static readonly string[] Fruit = { "Tang", "Limeling", "Bluebat", "Plumkin", "Pitaya", "Pineking" };
@@ -15,31 +15,34 @@ public sealed class Run
                                               "Count Pulp", "Madame Thorn",   "King Bristle" };
     public static readonly string[] Notes = {
         "The soda tap at the pier ran dry. Then the oranges grew teeth. Kill the Tangs and send us your first " +
-        "batch!",
+            "batch!",
         "The Limelings drank the lagoon. Watch for their zigzags. Alternate flavors in the press to make blends.",
         "The Bluebats travel in tight little flocks. Save a shockwave for when they swoop in together.",
         "There's a rumble under the orchard. The purple ones charge straight at you. Sidestep and burst the " +
-        "pack.",
+            "pack.",
         "These prickly pink things take a beating. Get close to double your damage, then suck up the whole " +
-        "spill.",
+            "spill.",
         "The last tap in the sky belongs to King Bristle. Finish the summit order, bring him down and light " +
-        "the festival."
+            "the festival."
     };
-    public static readonly string[] Gear = { "Thump",   "Ricochet",  "Vortex", "Flask",
-                                             "Rollers", "Twin taps", "Skates", "Bee crew" };
-    public static readonly int[] Caps = { 10, 5, 6, 8, 10, 5, 6, 5 };
-    static readonly int[] BaseCost = { 85, 790, 120, 65, 95, 980, 180, 1300 };
-    static readonly int[] Life = { 8, 17, 26, 42, 63, 96 };
-    static readonly int[] Price = { 3, 7, 15, 34, 78, 185 };
-    static readonly int[] Orders = { 245, 780, 1500, 2300, 3500, 5200 };
-    static readonly int[] Heads = { 115, 165, 225, 275, 320, 410 };
-    static readonly int[] Mixes = { 0, 75, 140, 220, 300, 415 };
+    public static readonly string[] Gear = { "Thump",        "Ricochet",      "Vortex",      "Flask",
+                                             "Rollers",      "Twin taps",     "Skates",      "Bee crew",
+                                             "Freight belt", "Extra presses", "Overtime",    "Feed chutes",
+                                             "Spring coil",  "Lob assist",    "Pallet jack", "Citrus popper" };
+    public static readonly int[] Caps = { 10, 5, 6, 8, 10, 5, 6, 5, 3, 2, 5, 6, 5, 4, 4, 1 };
+    static readonly int[] BaseCost = { 3, 390, 36, 12, 17, 46, 14, 2600, 83, 2340, 220, 52, 25, 13, 18, 177 };
+    static readonly int[] Life = { 17, 28, 44, 66, 94, 141 };
+    static readonly int[] Price = { 3, 8, 22, 57, 124, 241 };
+    static readonly int[] Orders = { 44, 780, 2850, 6400, 11200, 19400 };
+    static readonly int[] Heads = { 34, 161, 448, 718, 1094, 1735 };
+    static readonly int[] Mixes = { 0, 55, 162, 311, 460, 776 };
     public static readonly string[] Perks = { "Golden hour", "Swarm call", "Turbo press" };
     public static readonly string[] PerkText = { "+35% coins", "More targets", "+40% speed" };
     public struct Mob
     {
         public int x, z, vx, vz, kind, hp, full, flash, wait, turn;
         public bool boss, rare, ace;
+        public bool Tell => kind == 1 ? turn % 10 <= 2 : kind == 5 ? turn % 17 <= 4 : turn <= (kind == 3 ? 7 : 4);
         public bool Live => wait == 0 && hp > 0;
         public bool Core => wait == 0 && hp == 0;
     }
@@ -49,14 +52,14 @@ public sealed class Run
         public bool rare;
     }
     public Mob[] mobs = new Mob[Max];
-    public int[] rank = new int[8], kills = new int[Count], logStars = new int[Count];
-    public Queue<Seed> line = new Queue<Seed>();
+    public int[] rank = new int[Gear.Length], kills = new int[Count], logStars = new int[Count];
+
     public List<Seed> bag = new List<Seed>();
     public int x, z, heading, tilt = 7, left, day, stage, perk, cycle, score, earned, shipped, featured, mixed,
                               kingKills;
     public int totalKills, totalSold, totalMix, record, rares, combo, charge, rush, delay, streak;
     public int todayKills, todaySold, todayCoins, todayMix, todayBest, peakLine, todayIdle, daysHere;
-    public int focus = -1, grind, guard, prev = -1, stars, boosts;
+    public int focus = -1, guard, stars, boosts;
     int fire, bee;
     uint seed = 73471;
     public bool crowned, won, stamped;
@@ -72,23 +75,23 @@ public sealed class Run
     public int Mix => Mixes[stage] * (4 + cycle) / 4;
     public bool Qualified => stamps == 3 && shipped >= Order && featured >= Hunt && mixed >= Mix;
     public bool Complete => Qualified && crowned;
-    public int Capacity => 5 + 3 * rank[3];
+    public int Capacity => 1 + rank[3] * (rank[3] + 3) / 2;
     public int Power => 2 + rank[0] * (rank[0] + 3) / 2;
-    public int Reach => 380 + rank[2] * 105;
-    public int Speed => 29 + rank[6] * 4;
-    public int Rate => (9 + rank[4] * 4 + (rank[4] * rank[4] / 2)) * (perk == 2 ? 14 : 10) / 10;
+    public int Reach => rank[2] == 0 ? 220 : 345 + rank[2] * 122;
+    public int Speed => 21 + rank[6] * 3;
+    public int Rate => (6 + rank[4] * 4 + rank[4] * rank[4] / 2) * (perk == 2 ? 14 : 10) / 10;
     public int Multi => 1 + rank[5];
-    public int Slots => 14 + stage * 3 + (perk == 1 ? 11 : 0);
-    public int FireRange => 1250;
-    public int Dist => Len(x, z - Hopper);
-    public bool Delivery => Dist <= 305 || (Dist < 1150 && Aim(-x, Hopper - z, heading, 235));
-    public bool Frenzy => left > 0 && left <= Hz * 14;
+    public int Slots => 3 + stage * 3 + rank[11] * (8 + rank[11] * 2) + (perk == 1 ? 5 : 0);
+    public bool HasPopper => rank[15] > 0;
+    public int FireRange => HasPopper ? 1800 : 280;
+    public bool Frenzy => left > LastCall && left <= LastCall + Hz * 14;
     public int BossSlot => Max - 1;
-    public int BonusGoal => 7 + stage * 3;
+    public int BonusGoal => 4 + stage * 3;
     public bool Bonus => todayBest >= BonusGoal;
-    public int Gift => Price[stage] * (12 + stage * 6);
+    public int Gift => Price[stage] * (2 + stage * 4);
     public Action<int, int, int> onEvent;
-    public const int Hit = 0, Kill = 1, Grab = 2, Empty = 3, Sale = 4, Surge = 5, Boss = 6, Bump = 7, Shield = 8;
+    public const int Hit = 0, Kill = 1, Grab = 2, Empty = 3, Sale = 4, Surge = 5, Boss = 6, Bump = 7, Shield = 8,
+                     Packed = 9, Shipped = 10, Collected = 11, Siren = 12, Launch = 13, Landed = 14, Charged = 15;
     static readonly int[] sin = MakeSin();
     static int[] MakeSin()
     {
@@ -113,20 +116,51 @@ public sealed class Run
         int dot = dx * Sin(yaw) + dz * Cos(yaw);
         return dot > 0 && side < width * 1000 + dot / 12;
     }
-    public int Need(int i) => i == 5 || i == 1 || i == 7 ? rank[i] + 1 : rank[i] / 2;
+    public int Need(int i)
+    {
+        switch (i)
+        {
+        case 1:
+        case 7:
+            return rank[i] + 1;
+        case 5:
+        case 11:
+        case 10:
+            return rank[i];
+        case 8:
+            return rank[i];
+        case 9:
+            return rank[i] * 2 + 1;
+        case 12:
+        case 13:
+        case 14:
+            return rank[i] / 2;
+        case 15:
+            return 0;
+        case 3:
+            return Math.Max(0, (rank[i] - 1) / 2);
+        default:
+            return rank[i] / 2;
+        }
+    }
     public int Cost(int i)
     {
         int n = BaseCost[i];
         for (int j = 0; j < rank[i]; j++)
-            n = i == 1 || i == 5 || i == 7 ? n * 5 : n * 247 / 100;
+            n = i == 8 || i == 9                                   ? n * 8
+                : i == 1 || i == 5 || i == 7 || i == 10 || i == 11 ? n * 6
+                                                                   : n * 332 / 100;
         return n;
     }
     public bool Buy(int i)
     {
-        if (Playing || won || i < 0 || i >= 8 || rank[i] >= Caps[i] || Need(i) > stage || Cost(i) > score)
+        if (Playing || won || i < 0 || i >= Gear.Length || rank[i] >= Caps[i] || Need(i) > stage ||
+            Cost(i) > score)
             return false;
         score -= Cost(i);
         rank[i]++;
+        if (i == 8)
+            ExtendBelt();
         return true;
     }
     public bool Depart()
@@ -153,27 +187,32 @@ public sealed class Run
         perk = choice;
         day++;
         daysHere++;
-        left = Duration;
-        x = 0;
-        z = -650;
-        heading = 0;
+        left = ShiftLength;
+        x = StartX;
+        z = StartZ;
+        heading = StartYaw;
+        y = vertical = 0;
+        stamina = MaxStamina;
+        relayTaken = running = false;
+        firstTrip = 0;
+        todayCrates = todayLoaded = todayMeters = todayJumps = todayThrows = 0;
+        todayFirstKill = todayFirstPress = todayFirstCase = todayFirstSale = -1;
         todayKills = todaySold = todayMix = todayCoins = todayBest = peakLine = todayIdle = combo = streak =
             fire = delay = bee = rush = 0;
         focus = -1;
         guard = 0;
-        tilt = 7;
+        tilt = 1;
         for (int i = 0; i < Max; i++)
         {
             mobs[i] = new Mob { wait = -1 };
             if (i < Slots)
-                Spawn(i);
-        }
-        for (int i = 0; i < 3; i++)
-        {
-            mobs[i].x = (i - 1) * 315;
-            mobs[i].z = i == 1 ? -150 : -260;
-            mobs[i].vx = mobs[i].vz = 0;
-            mobs[i].turn = 23 + i * 7;
+            {
+                // The first pod is already docked. Its passengers keep spilling out behind the leader.
+                if (i == 0)
+                    Spawn(i);
+                else
+                    mobs[i].wait = 7 + i * 103 / Slots;
+            }
         }
         if (Qualified && !crowned)
             Spawn(BossSlot);
@@ -181,63 +220,50 @@ public sealed class Run
     }
     void Spawn(int i)
     {
-        int r = Roll(360), d = 410 + Roll(760);
         bool king = i == BossSlot, ace = i == AceSlot;
-        int k = king || ace || i < 2 || Roll(100) < 50 ? stage : Roll(stage + 1);
-        bool rare = !king && !ace && i != 1 && Roll(100) < (Frenzy ? 28 : 6);
-        int hp = Life[k] * (king ? 30 : ace ? (AceKind == 1 ? 14 : 9) : rare ? 2 : 1) * (4 + cycle) / 4;
-        int sx = Sin(r) * d / 1000, sz = Cos(r) * d / 1000;
-        if (sz > 360 && sx > -340 && sx < 900)
-            sz = -sz;
-        if (left == Duration && sz < 0 && Math.Abs(sx) < 510)
-        {
-            sx = sx < 0 ? -610 - Roll(340) : 610 + Roll(340);
-            sz = Roll(720) - 420;
-        }
-        if (Len(sx - x, sz - z) < 360)
-        {
-            sx = -sx;
-            sz = Math.Min(355, -sz);
-        }
+        int k = king || ace || i < 2 || Roll(100) < 46 ? stage : Roll(stage + 1);
+        bool rare = !king && !ace && i != 0 && Roll(100) < (Frenzy ? 26 : 5);
+        int hp = Life[k] * (king ? 21 : ace ? (AceKind == 1 ? 8 : 5) : rare ? 2 : 1) * (4 + cycle) / 4;
+        int gateway = LaneX[i % Math.Min(3, stage + 1)];
+        int sx = gateway + Roll(312) - 156, sz = 1960;
         if (king || ace)
         {
             sx = 0;
-            sz = 20;
-            if (Len(sx - x, sz - z) < 405)
-            {
-                sx = x > 0 ? -560 : 560;
-                sz = -242;
-            }
+            sz = 1560;
         }
-        mobs[i] = new Mob { x = sx,      z = sz,      hp = hp,   full = hp,          kind = k,
-                            rare = rare, boss = king, ace = ace, turn = 2 + Roll(30) };
+        mobs[i] = new Mob { x = sx,
+                            z = sz,
+                            vx = i == 0 ? -4 : Roll(21) - 10,
+                            vz = -15,
+                            hp = hp,
+                            full = hp,
+                            kind = k,
+                            rare = rare,
+                            boss = king,
+                            ace = ace,
+                            turn = i == 0 ? 63 : 29 + Roll(48) };
         if (ace || king)
             onEvent?.Invoke(Boss, i, k);
     }
-    static void Limit(ref int px, ref int pz, int radius)
+    int NextTruck()
     {
-        int n = Len(px, pz);
-        if (n > radius)
-        {
-            px = px * radius / n;
-            pz = pz * radius / n;
-        }
-        if (pz > 390 && px > -315 && px < 915)
-        {
-            if (pz - 390 <= Math.Min(px + 315, 915 - px))
-                pz = 390;
-            else
-                px = px < 300 ? -315 : 915;
-        }
+        // Pods dock in waves. High capacity increases the load each pod carries.
+        return FreightPeriod - GateTime + Roll(94) + 1;
     }
     void Walk(ref Mob m)
     {
         if (--m.turn <= 0)
         {
-            int angle = Roll(360), s = 5 + Roll(6) + m.kind;
+            int angle = Roll(360), s = 4 + Roll(6) + m.kind;
             int dx = x - m.x, dz = z - m.z, n = Math.Max(1, Len(dx, dz));
             m.turn = 12 + Roll(32);
-            if (m.ace || m.boss || m.kind == 3 || Roll(100) < 32)
+            if (!m.ace && !m.boss && m.kind < 2 && n < 390 && Roll(100) < 50)
+            {
+                m.vx = -dx * 12 / n;
+                m.vz = -dz * 12 / n;
+                m.turn = 10;
+            }
+            else if (m.ace || m.boss || m.kind == 3 || Roll(100) < 19)
             {
                 s = m.ace ? (AceKind == 0 ? 29 : AceKind == 1 ? 10 : 19) : m.kind == 3 ? 24 : m.boss ? 15 : 11;
                 m.vx = dx * s / n;
@@ -254,20 +280,42 @@ public sealed class Run
                 m.vz = Cos(angle) * s / 1000;
             }
         }
-        if (m.kind == 1 && m.turn % 10 == 0)
+        if (m.kind == 1 && m.turn % 10 == 0 && m.z < 1740)
         {
             int v = m.vx;
             m.vx = -m.vz;
             m.vz = v;
         }
-        if ((m.kind == 5 || m.ace && AceKind == 2) && m.turn % 17 == 0)
+        if ((m.kind == 5 || m.ace && AceKind == 2) && m.turn % 17 == 0 && m.z < 1740)
         {
             m.vx = -m.vx;
             m.vz = -m.vz;
         }
-        int ax = m.x + m.vx, az = m.z + m.vz;
-        Limit(ref ax, ref az, Radius - 35);
-        if (ax != m.x + m.vx || az != m.z + m.vz)
+        int speed = 100;
+        if (m.z < 1740 && !m.ace && !m.boss)
+        {
+            switch (m.kind)
+            {
+            case 1:
+                speed = m.Tell ? 24 : 128;
+                break; // fold, then spring
+            case 2:
+                speed = 111;
+                break;
+            case 3:
+                speed = m.Tell ? 16 : 115;
+                break; // lower horns before the next charge
+            case 4:
+                speed = m.Tell ? 39 : m.turn > 36 ? 169 : 95;
+                break;
+            case 5:
+                speed = m.Tell ? 22 : 84;
+                break;
+            }
+        }
+        int ax = m.x + m.vx * speed / 100, az = m.z + m.vz * speed / 100;
+        BoundMob(ref ax, ref az);
+        if (ax != m.x + m.vx * speed / 100 || az != m.z + m.vz * speed / 100)
         {
             m.vx = -m.vx;
             m.vz = -m.vz;
@@ -277,7 +325,9 @@ public sealed class Run
         m.z = az;
         if (m.flash > 0)
             m.flash--;
-        int gap = m.boss ? 231 : m.ace ? 155 : 115;
+        if (y > 125)
+            return;
+        int gap = m.boss ? 206 : m.ace ? 130 : 89;
         if (Len(x - ax, z - az) < gap)
         {
             int d = Math.Max(1, Len(x - ax, z - az));
@@ -285,13 +335,13 @@ public sealed class Run
             m.z = z + (az - z) * gap / d;
             if (ax == x && az == z)
                 m.x += gap;
-            Limit(ref m.x, ref m.z, Radius - 35);
+            BoundMob(ref m.x, ref m.z);
             if (delay != 0)
                 return;
             int n = Math.Max(1, Len(x - ax, z - az));
             x += (x - ax) * 58 / n;
             z += (z - az) * 58 / n;
-            Limit(ref x, ref z, Radius);
+            ClampDeck();
             m.vx = -m.vx;
             m.vz = -m.vz;
             delay = 15;
@@ -309,8 +359,20 @@ public sealed class Run
         {
             m.hp = m.full / 2;
             guard = 3 + stage;
+            // Reinforcements ensure a late boss can always be unshielded, even after the last pod.
+            int need = guard;
+            for (int j = 0; j < BossSlot; j++)
+                if (mobs[j].Live)
+                    need--;
+            for (int j = Slots; j < AceSlot && need > 0; j++)
+            {
+                if (mobs[j].wait != -1)
+                    continue;
+                Spawn(j);
+                need--;
+            }
             m.x = x > 0 ? -605 : 605;
-            m.z = -272;
+            m.z = 1450;
             onEvent?.Invoke(Shield, guard, 0);
         }
         m.flash = 3;
@@ -331,6 +393,8 @@ public sealed class Run
         }
         totalKills++;
         todayKills++;
+        if (todayFirstKill < 0)
+            todayFirstKill = Elapsed;
         kills[m.kind]++;
         if (m.kind == stage)
             featured++;
@@ -346,54 +410,21 @@ public sealed class Run
     }
     void Add(int money)
     {
-        score += money;
-        earned += money;
+        score = (int)Math.Min(2000000000L, (long)score + money);
+        earned = (int)Math.Min(2000000000L, (long)earned + money);
         todayCoins += money;
     }
-    void Process()
-    {
-        peakLine = Math.Max(peakLine, line.Count);
-        if (line.Count == 0)
-        {
-            todayIdle++;
-            return;
-        }
-        grind += Rate * (rush > 0 ? 2 : 1);
-        while (grind >= 240 && line.Count > 0)
-        {
-            grind -= 240;
-            Seed b = line.Dequeue();
-            bool blend = prev >= 0 && prev != b.kind;
-            int count = Multi;
-            if (blend)
-            {
-                mixed++;
-                todayMix++;
-                totalMix++;
-            }
-            int price = Price[b.kind] * count * (b.rare ? 4 : 1) * (blend ? 2 : 1);
-            Add(price * (perk == 0 ? 135 : 100) / 100);
-            shipped += count;
-            todaySold += count;
-            totalSold += count;
-            prev = b.kind;
-            onEvent?.Invoke(Sale, b.kind, blend ? 1 : 0);
-        }
-    }
-    // Move uses 0..359 for world-space directions and 360 for stationary.
     public bool Tick(int yaw, int move, int keys, int pitch = 14)
     {
-        if (!Playing || yaw < 0 || yaw >= 360 || move < 0 || move > 360 || keys < 0 || keys > 7)
+        if (!Playing || yaw < 0 || yaw >= 360 || move < 0 || move > 360 || keys < 0 || keys > 63 || pitch < -60 ||
+            pitch > 84)
             return false;
         heading = yaw;
         tilt = pitch;
-        if (move < 360)
-        {
-            int s = Speed + (rush > 0 ? 9 : 0);
-            x += Sin(move) * s / 1000;
-            z += Cos(move) * s / 1000;
-            Limit(ref x, ref z, Radius);
-        }
+        Move(move, keys);
+        HandleCargo(keys);
+        if (left == LastCall)
+            onEvent?.Invoke(Siren, 0, 0);
         if (fire > 0)
             fire--;
         if (rush > 0)
@@ -414,6 +445,8 @@ public sealed class Run
         int best = int.MaxValue;
         int drone = -1;
         bool collect = (keys & Vacuum) != 0 || rush > 0;
+        if (Slots >= 12)
+            SeparateCrowd();
         for (int i = 0; i < Max; i++)
         {
             ref var m = ref mobs[i];
@@ -421,6 +454,8 @@ public sealed class Run
                 continue;
             if (m.wait > 0)
             {
+                if (Night)
+                    continue;
                 if (--m.wait == 0)
                     Spawn(i);
                 continue;
@@ -430,10 +465,14 @@ public sealed class Run
             int dx = m.x - x, dz = m.z - z, n = Len(dx, dz);
             if (m.Live)
             {
-                int w = m.boss ? 178 : m.ace ? 135 : m.rare ? 96 : 74;
-                int height = m.boss ? 5 : m.ace ? 48 : 85;
-                bool vertical = Math.Abs(n * Sin(tilt) - height * Cos(tilt)) < 1000 * w + 157 * n;
-                if (n <= FireRange && vertical && Aim(dx, dz, yaw, w) && (!m.boss || guard == 0))
+                int w = m.boss ? 165 : m.ace ? 107 : m.rare ? 81 : 66;
+                if (!HasPopper)
+                    w += 46;
+                int height = y + (m.boss ? 19 : m.ace ? 72 : 111) - (m.kind == 2 ? 43 : m.kind == 5 ? 19 : 0);
+                bool vertical = Math.Abs(n * Sin(tilt) - height * Cos(tilt)) < 1000 * w + 112 * n ||
+                                (y < 70 && n < 275 && tilt >= -7);
+                if (z >= -220 && n <= FireRange && vertical && Aim(dx, dz, yaw, w) && (y < 200 || HasPopper) &&
+                    (!m.boss || guard == 0))
                 {
                     int err = Math.Abs(dx * Cos(yaw) - dz * Sin(yaw)) / 180;
                     if (n + err < best)
@@ -442,16 +481,16 @@ public sealed class Run
                         best = n + err;
                     }
                 }
-                if (wave && n < 730)
+                if (wave && n < 750 && (y < 185 || OnGallery))
                     Strike(i, Power * 4);
             }
             if (!m.Core)
                 continue;
             if (drone == -1)
                 drone = i;
-            if (bag.Count < Capacity && (n < 130 || (collect && n < Reach + (rush > 0 ? 350 : 0))))
+            if (y < 145 && z > -300 && bag.Count < Capacity && collect && n < Reach + (rush > 0 ? 350 : 0))
             {
-                if (n > 130)
+                if (n > 129 && rank[2] > 0)
                 {
                     m.x -= dx * 106 / n;
                     m.z -= dz * 106 / n;
@@ -459,7 +498,7 @@ public sealed class Run
                 else
                 {
                     bag.Add(new Seed { kind = m.kind, rare = m.rare || m.boss || m.ace });
-                    m.wait = m.boss || m.ace ? -1 : Frenzy ? 14 : 38;
+                    m.wait = m.boss || m.ace || i >= Slots ? -1 : NextTruck();
                     onEvent?.Invoke(Grab, i, m.kind);
                     if (drone == i)
                         drone = -1;
@@ -469,7 +508,7 @@ public sealed class Run
         if (focus >= 0 && (keys & Attack) != 0 && fire == 0 && mobs[focus].Live)
         {
             var t = mobs[focus];
-            fire = rush > 0 ? 2 : 4;
+            fire = rush > 0 ? 2 : HasPopper ? 4 : 11;
             Strike(focus, Power * (Len(x - t.x, z - t.z) < 345 ? 2 : 1));
             int hops = rank[1];
             for (int i = 0; i < Max && hops > 0; i++)
@@ -482,28 +521,21 @@ public sealed class Run
                 }
             }
         }
-        if (rank[7] > 0 && ++bee >= 100 / rank[7] && drone >= 0 && line.Count < 120)
+        if (rank[7] > 0 && ++bee >= 100 / rank[7] && drone >= 0 && Queued < 120)
         {
             ref var m = ref mobs[drone];
             bee = 0;
-            line.Enqueue(new Seed { kind = m.kind, rare = m.rare || m.boss || m.ace });
-            m.wait = m.boss || m.ace ? -1 : 32;
-            onEvent?.Invoke(Grab, drone, -1);
-        }
-        if (bag.Count > 0 && (Dist <= 305 || ((keys & Vacuum) != 0 && Delivery)) && line.Count + bag.Count <= 160)
-        {
-            int amount = bag.Count;
-            foreach (var f in bag)
-                line.Enqueue(f);
-            bag.Clear();
-            onEvent?.Invoke(Empty, amount, 0);
+            int lane = LeastBusy;
+            bays[lane].line.Enqueue(new Seed { kind = m.kind, rare = m.rare || m.ace || m.boss });
+            m.wait = m.boss || m.ace || drone >= Slots ? -1 : NextTruck();
+            onEvent?.Invoke(Grab, drone, -lane - 1);
         }
         Process();
-        if (!stamped && stamps < 3 && todayKills >= 8 && mobs[AceSlot].wait < 0)
+        if (!stamped && stamps < 3 && todayKills >= AceThreshold && mobs[AceSlot].wait < 0)
             Spawn(AceSlot);
         if (!crowned && Qualified && mobs[BossSlot].wait < 0)
             Spawn(BossSlot);
-        if (--left == 0 && Bonus)
+        if (--left == 0 && Bonus && todaySold > 0)
             Add(Gift);
         return true;
     }

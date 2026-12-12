@@ -17,14 +17,14 @@ public partial class Flight : MonoBehaviour
         ColorUtility.TryParseHtmlString("#" + hex, out Color c);
         return c;
     }
-    static readonly Color[] FruitColors = { C("FF702F"), C("8BDD3A"), C("51ACFF"),
-                                            C("BA78F6"), C("FF5884"), C("FFCB37") };
+    static readonly Color[] FruitColors = { C("EC8335"), C("8AA94D"), C("6E99AF"),
+                                            C("A180BC"), C("D5666E"), C("E9B450") };
     static readonly string[] Trees = { "palm", "limeTree", "shard", "cap", "cactus", "solar" };
     static readonly string[] Sky = { "29B1F5", "12C6CD", "528DEC", "8363C0", "FF8094", "429EDD" };
     static readonly string[] Fog = { "FFF2CB", "FFFACA", "FFEBD9", "FFCFAF", "FFE984", "FFF2B3" };
     static readonly string[] Deck = { "F7BB79", "FFCF8D", "EAB08C", "ED987B", "FFBF80", "FFCF75" };
     Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
-    Material candy, sky, floor, pool;
+    Material candy, sky, floor, pool, hand, surface, creature, vapor;
     MaterialPropertyBlock block;
     Camera eye;
     class Effect
@@ -36,11 +36,18 @@ public partial class Flight : MonoBehaviour
     }
     readonly List<Effect> effects = new List<Effect>();
     readonly Vector3[] positions = new Vector3[Run.Max];
-    readonly float[] sizes = new float[Run.Max];
+    readonly float[] sizes = new float[Run.Max], headings = new float[Run.Max];
+    static readonly string[] AceFins = { "dashFins", "shellFins", "sparkFins" };
+    readonly string[] distantNames = new string[6], bossNames = new string[6];
     readonly string[] mobNames = new string[6], dropNames = new string[6];
+    readonly string[,] traits = new string[6, 3];
+    static readonly Color[] Strains = { Color.white, new Color(1.166f, .936f, .792f),
+                                        new Color(.84f, 1.032f, 1.23f) };
     float anim, recoil, shake, whiteHit, sale, blast, bob;
     int saleKind, lastBlend;
-    static readonly Vector3 inlet = new Vector3(0, 1.32f, 4.1f);
+    static Vector3 Intake(int lane) => V(Run.LaneX[lane] * .01f, .318f, Run.Hopper * .01f);
+    int salePrice, swing;
+    float swingTime;
     void LoadArt()
     {
         eye = gameObject.AddComponent<Camera>();
@@ -49,11 +56,19 @@ public partial class Flight : MonoBehaviour
         eye.clearFlags = CameraClearFlags.SolidColor;
         eye.backgroundColor = C("EBFFFA");
         var shader = Resources.Load<Shader>("Sherbet");
+        Shader.SetGlobalTexture("_Wear", WearMap());
+        surface = new Material(shader);
+        surface.SetFloat("_Mode", 5);
+        creature = new Material(shader);
+        creature.SetFloat("_Mode", 4);
         candy = new Material(shader);
+        hand = new Material(shader) { renderQueue = 3100 };
+        hand.SetFloat("_Mode", 3);
         sky = new Material(shader);
         sky.SetFloat("_Mode", 1);
         floor = new Material(shader);
         floor.SetFloat("_Mode", 2);
+        vapor = new Material(Resources.Load<Shader>("Vapor"));
         pool = new Material(Resources.Load<Shader>("Pool"));
         block = new MaterialPropertyBlock();
         using (var br = new BinaryReader(new MemoryStream(Resources.Load<TextAsset>("Fizz").bytes)))
@@ -69,7 +84,7 @@ public partial class Flight : MonoBehaviour
                 {
                     vs[i] = V(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
                     ns[i] = V(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
-                    cs[i] = new Color32(br.ReadByte(), br.ReadByte(), br.ReadByte(), 255);
+                    cs[i] = new Color32(br.ReadByte(), br.ReadByte(), br.ReadByte(), br.ReadByte());
                 }
                 var ix = new int[num];
                 for (int i = 0; i < num; i++)
@@ -91,144 +106,52 @@ public partial class Flight : MonoBehaviour
         for (int k = 0; k < 6; k++)
         {
             mobNames[k] = "mob" + k;
+            distantNames[k] = "distant" + k;
+            bossNames[k] = "boss" + k;
             dropNames[k] = "core" + k;
+            for (int t = 1; t <= 2; t++)
+                traits[k, t] = "trait" + k + t;
         }
-        BuildRail();
-    }
-    void BuildRail()
-    {
-        // Batch the painted rail, light bulbs and stripe panels into one mesh.
-        var v = new List<Vector3>();
-        var n = new List<Vector3>();
-        var c = new List<Color32>();
-        var t = new List<int>();
-        var box = meshes["box"];
-        var vs = box.vertices;
-        var ns = box.normals;
-        var ts = box.triangles;
-        void Piece(float yaw, float d, float y, float w, float h, float depth, string color, float lean = 0)
-        {
-            var rot = Q(yaw);
-            var pos = rot * V(0, y, d);
-            var rgb = C(color);
-            rot *= Q(0, 0, lean);
-            foreach (int i in ts)
-                t.Add(i + v.Count);
-            for (int j = 0; j < vs.Length; j++)
-            {
-                v.Add(pos + rot * Vector3.Scale(vs[j], V(w, h, depth)));
-                n.Add(rot * ns[j]);
-                c.Add(rgb);
-            }
-        }
-        for (int i = 0; i < 48; i++)
-        {
-            float a = i * 7.5f;
-            Piece(a, 13.11f, .177f, 1.76f, .354f, .44f, i % 2 == 0 ? "FFF1CE" : "FA5244");
-            Piece(a, 13.11f, .865f, 1.77f, .112f, .158f, "FFB536");
-            Piece(a, 13.11f, .59f, 1.77f, .055f, .077f, "455076");
-            Piece(a + 3.75f, 13.1f, .56f, .164f, 1.126f, .19f, "107B91");
-            Piece(a + 3.75f, 13.1f, 1.13f, .227f, .14f, .25f, "FFF7C6");
-            if (i % 12 == 6)
-            {
-                Piece(a, 13.44f, 3.18f, .182f, 6.62f, .182f, "9E503D");
-                Piece(a, 13.44f, 6.397f, .26f, .36f, .26f, "FFC535");
-            }
-            float phase = ((i + 6) % 12) / 12f;
-            float y = 4.37f + 1.84f * Mathf.Pow(2 * phase - 1, 2);
-            Piece(a, 13.46f, y, 1.88f, .048f, .065f, "6E4958", -18 * (phase * 2 - 1));
-            Piece(a, 13.46f, y - .295f, .60f, .61f, .065f,
-                  i % 3 == 0   ? "FC4B48"
-                  : i % 3 == 1 ? "FFF4CC"
-                               : "FFC032",
-                  10);
-        }
-        meshes["rail"] = new Mesh { vertices = v.ToArray(), normals = n.ToArray(), colors32 = c.ToArray(),
-                                    triangles = t.ToArray() };
+        BuildHall();
     }
     void Draw(string model, Vector3 pos, Quaternion rot, Vector3 scale, Material mat = null, float flash = 0,
-              Color? tint = null)
+              Color? tint = null, Vector4 pose = default)
     {
         block.Clear();
+        if (mat == creature)
+            block.SetVector("_Pose", pose);
         if (flash > 0)
             block.SetFloat("_Flash", flash);
         if (tint.HasValue)
             block.SetColor("_Tint", tint.Value);
-        Graphics.DrawMesh(meshes[model], Matrix4x4.TRS(pos, rot, scale), mat ?? candy, 0, eye, 0, block,
-                          ShadowCastingMode.Off, false, null, LightProbeUsage.Off);
+        var matrix = Matrix4x4.TRS(pos, rot, scale);
+        if (exposure != null)
+            Expose(model, matrix);
+        Graphics.DrawMesh(meshes[model], matrix, mat ?? candy, 0, eye, 0, block, ShadowCastingMode.Off, false,
+                          null, LightProbeUsage.Off);
     }
     void Shadow(Vector3 pos, float w, float d, float alpha = .33f)
     {
         Draw("plane", V(pos.x, .021f, pos.z), Quaternion.identity, V(w, 1, d), pool, 0,
-             new Color(.267f, .106f, .225f, alpha));
+             new Color(.058f, .095f, .094f, alpha));
     }
     void Prop(string key, Vector3 pos, float yaw = 0, float scale = 1) => Draw(key, pos, Q(yaw), U(scale));
-    void Scenery()
-    {
-        int k = r.stage;
-        Shader.SetGlobalColor("_Sky", C(Sky[k]));
-        Shader.SetGlobalColor("_Haze", C(Fog[k]));
-        Shader.SetGlobalColor("_Deck", C(Deck[k]));
-        Draw("sky", eye.transform.position, Q(), U(263), sky);
-        Draw("pad", V(0, -.4f, 0), Q(), V(26.62f, .4f, 26.62f), floor);
-        Prop("rail", Vector3.zero);
-        for (int i = 0; i < 26; i++)
-        {
-            float a = i * 137.5f + anim * .48f;
-            Prop("cloud", Q(a) * V(0, i % 3 == 0 ? -9 : 1 + (i * 7) % 16, 37 + i % 7 * 5), a,
-                 1.1f + i % 4 * .47f);
-        }
-        for (int i = 0; i < 10; i++)
-        {
-            float a = i * 36 + 21 + k * 5;
-            Prop("isle", Q(a) * V(0, -7 + (i * 3 + k * 3) % 12, 31 + (i * 17) % 23), a + 10 * i,
-                 1 + (i % 4) * .24f);
-        }
-        for (int i = 0; i < 6; i++)
-        {
-            float a = 60 * i - 27 + anim * 1.2f + k * 8;
-            Prop("balloon", Q(a) * V(0, 8 + Mathf.Sin(anim * .87f + i) * 1.2f + (i * 7) % 5, 23 + (i % 3) * 5), a,
-                 .83f + i % 2 * .43f);
-        }
-        for (int i = 0; i < 9; i++)
-        {
-            float a = 40 * i - 36;
-            if (i == 1)
-                continue;
-            Vector3 center = Q(a) * V(0, -.42f, 15.63f);
-            if (i % 4 == 2)
-            {
-                Prop("mill", center, a, 1.36f);
-                Draw("fan", center + Q(a) * V(0, 5.54f, -1.92f), Q(a, 0, anim * 43), U(1.36f));
-            }
-            else
-                Prop(Trees[k], center, k == 0 ? a + 50 * i : a, 1 + (i % 3) * .2f);
-        }
-        Shadow(V(2.7f, 0, 5.7f), 16, 6.7f, .48f);
-        Shadow(V(0, 0, 5.7f), 7.9f, 6.6f, .45f);
-        Prop("bottleworks", V(0, 0, 5.75f));
-        for (int j = 0; j < 2; j++)
-            Draw("roller", V(0, 1.16f + .603f * j, 3.89f), Q(0, anim * (j == 0 ? -235 : 235)), U(1));
-        for (int j = 0; j < 2; j++)
-        {
-            for (int i = 0; i < 3; i++)
-            {
-                float t = (anim * .49f + i * .333f + j * .14f) % 1;
-                Draw("cloud", V((j == 0 ? -1.85f : 1.85f) + t * .91f, 5.556f + t * 2.69f, 6.31f), Q(0),
-                     U(.104f * Mathf.Sin(t * 3.14f)));
-            }
-        }
-        for (int i = 0; i < r.rank[5]; i++)
-        {
-            Prop("soda" + i, V(2.82f + .695f * i, 1.29f, 5.315f), -25, .92f);
-        }
-        for (int i = 0; i < r.rank[7]; i++)
-        {
-            float angle = anim * 74 + i * 137;
-            Prop("bee", Q(angle) * V(0, 2.7f + .3f * Mathf.Sin(anim * 2 + i), 3.64f + i), angle - 80);
-        }
-    }
     static Vector3 Place(Run.Mob m) => V(m.x * .01f, .79f, m.z * .01f);
+    void Beast(int k, int strain, Vector3 pos, Quaternion rot, Vector3 size, Vector4 pose, Color coat,
+               float flash = 0)
+    {
+        bool boss = strain == 3;
+        if (boss)
+            strain = 2;
+        Color color = boss ? coat : coat * Strains[strain];
+        float cutoff = eco ? 8 : 12;
+        bool far = (pos - transform.position).sqrMagnitude > cutoff * cutoff * size.y * size.y;
+        Draw(far ? distantNames[k] : mobNames[k], pos, rot, size, creature, flash, color, pose);
+        if (strain > 0)
+            Draw(traits[k, strain], pos, rot, size, creature, flash, color, pose);
+        if (boss)
+            Draw(bossNames[k], pos, rot, size, creature, flash, color, pose);
+    }
     void Monsters(float dt)
     {
         var r = page == Page.Title ? display : this.r;
@@ -240,40 +163,84 @@ public partial class Flight : MonoBehaviour
                 sizes[i] = 0;
                 continue;
             }
-            float hop = Mathf.Abs(Mathf.Sin(anim * (4 + m.kind * .6f) + i * 92.61f));
-            float h = m.Core ? .46f : m.boss ? 2.23f : m.ace ? 1.51f : m.rare ? 1.18f : 1;
-            float y = m.Core ? .43f + .17f * hop : .678f * h + hop * (m.kind == 2 ? .69f : .31f);
+            float phase = anim * (m.kind == 5 ? 5.8f : m.kind == 2 ? 12 : 10.47f) + i * 92.61f;
+            float stride = Mathf.Sin(phase), beat = Mathf.Cos(phase);
+            float variation = page == Page.Title ? 0 : ((i * 7 + r.day * 3) % 9 - 4) * .21f;
+            float warn = m.Tell ? 1 : 0;
+            float h = m.Core ? .576f : m.boss ? 2.23f : m.ace ? 1.343f : m.rare ? 1.119f : .854f;
+            h *= 1 + variation * .095f;
+            float hop = .037f * Mathf.Abs(stride);
+            if (m.kind == 1)
+                hop = .427f * Mathf.Max(0, Mathf.Sin(m.turn * Mathf.PI / 10));
+            if (m.kind == 2)
+                hop = .428f + .12f * beat;
+            if (m.kind == 3)
+                hop -= warn * .094f;
+            float y = m.Core ? .306f : .667f * h + hop;
+            if (page == Page.Title && m.kind == 2)
+                y += 2.32f + .18f * Mathf.Sin(anim * 1.682f);
             Vector3 target = V(m.x * .01f, y, m.z * .01f);
+            float travel = Mathf.Atan2(-m.vx, -m.vz) * Mathf.Rad2Deg;
+            if (sizes[i] == 0)
+                headings[i] = travel;
+            else
+                headings[i] = Mathf.LerpAngle(headings[i], travel, 1 - Mathf.Exp(-dt * 8.5f));
             if (sizes[i] == 0 || !r.Playing)
                 positions[i] = target;
             else
                 positions[i] = Vector3.Lerp(positions[i], target, 1 - Mathf.Exp(-dt * 24));
             sizes[i] = h;
             Vector3 pos = positions[i];
-            Shadow(pos, 2.27f * h, 1.51f * h, .39f - .087f * hop);
+            float range = (pos - transform.position).sqrMagnitude;
+            if (Vector3.Dot(pos - transform.position, transform.forward) < -2.5f * h)
+                continue;
+            if (!eco && range < 225)
+                Shadow(pos + V(.42f, 0, -.286f) * y, 2.11f * h, 1.84f * h, .346f);
+            Shadow(pos, 2.57f * h, 1.917f * h, .567f - .36f * hop);
             if (m.Core)
             {
-                Prop(dropNames[m.kind], pos, anim * 153);
-                Prop("star", pos + V(.18f, .36f, 0), anim * 94, .19f);
+                float rotation = i * 137.5f;
+                Draw(range > 56 ? distantNames[m.kind] : mobNames[m.kind], pos,
+                     Q(rotation, 39 + 16 * Mathf.Sin(i), 68 + i % 4 * 13), V(h, h * .57f, h * .64f), null, 0,
+                     new Color(.73f, .68f, .61f));
+
                 if (m.rare || m.ace || m.boss)
                     Prop("halo", pos, 0, .89f);
                 continue;
             }
             Vector3 face = pos - transform.position;
             float yaw = Mathf.Atan2(face.x, face.z) * Mathf.Rad2Deg;
-            float squish = 1 + .05f * Mathf.Cos(anim * 10 + i) - (m.flash > 0 ? .108f : 0);
-            var roll = Q(yaw, 0, Mathf.Sin(anim * 5 + i) * 6);
-            Draw(mobNames[m.kind], pos, roll, V(h / squish, h * squish, h), null, m.flash > 0 ? .68f : 0);
+            // A sidestepping crab watches the player. The runners lean into their actual turns.
+            if (page != Page.Title)
+            {
+                float follow = m.kind == 0 ? .27f : m.kind == 3 ? .98f : m.kind == 2 ? .82f : .68f;
+                float attention = m.flash > 0 ? .17f : Mathf.Lerp(.43f, 1, Mathf.InverseLerp(3, 46, range));
+                yaw = Mathf.LerpAngle(yaw, headings[i], follow * attention);
+            }
+            float force = m.flash > 0 ? .916f : 1;
+            float lean = m.kind == 2 ? stride * 9 : m.kind == 3 ? 0 : stride * 2;
+            float tuck = m.kind == 3 ? warn * 14 : m.kind == 5 ? warn * -8 : 0;
+            Color coat = Color.Lerp(new Color(.87f, .934f, 1.081f), new Color(1.151f, .999f, .768f),
+                                    .5f + .5f * variation);
+            if (m.rare)
+                coat = new Color(1.27f, 1.16f, .647f);
+            if (m.ace)
+                coat = new Color(1.22f, .849f, .704f);
+            var pose = new Vector4(stride, beat, warn, m.boss ? 1.2f : variation);
+            int strain = m.boss ? 3 : m.ace ? 1 : (i + r.day - 1 + m.kind) % 3;
+            Beast(m.kind, strain, pos, Q(yaw, tuck, lean), V(h * (1 - variation * .069f), h * force, h), pose,
+                  coat, m.flash > 0 ? .53f : warn * .076f);
+            if (m.ace && page != Page.Title)
+                Draw(AceFins[r.AceKind], pos, Q(yaw, tuck, lean), U(h), creature, m.flash > 0 ? .53f : 0,
+                     Color.white, pose);
             if (m.boss && r.guard > 0)
                 for (int g = 0; g < 3; g++)
                     Draw("halo", pos + V(0, g - .7f, 0), Q(0, Mathf.Sin(anim * 5) * 19), U(4.33f));
-            if (m.boss)
-                Draw("crown", pos + V(0, h * 1.006f, 0), roll, U(h * 1.32f));
-            if (m.rare || m.ace)
-                Prop("halo", pos + V(0, h * 1.289f, 0), 0, h * (m.ace ? 1.46f : 1));
-            if (m.ace || m.boss)
-                for (int j = 0; j < 3; j++)
-                    Prop("star", pos + Q(anim * 102 + j * 120) * V(0, h * .7f, h * 1.11f), anim * 90, .47f);
+            if (m.rare || m.ace || m.boss)
+            {
+                if (page != Page.Title)
+                    Prop("halo", V(pos.x, .077f, pos.z), 0, h * 2.06f);
+            }
         }
     }
     void FX(string key, Vector3 p, Vector3 v, float time, float size, int type = 0)
@@ -284,14 +251,17 @@ public partial class Flight : MonoBehaviour
     }
     void Respond(int ev, int i, int k)
     {
-        Vector3 at = i < Run.Max ? Place(r.mobs[i]) : Vector3.zero;
+        Vector3 at = i >= 0 && i < Run.Max ? Place(r.mobs[i]) : Vector3.zero;
         switch (ev)
         {
         case Run.Hit:
             whiteHit = .118f;
             recoil = 1;
-            FX("star", at + V(0, .34f, 0), Random.insideUnitSphere * 2, .186f, .52f);
-            FX("bit5", at, Vector3.zero, .11f, .15f, 4);
+            FX("bit5", at + V(0, .34f, 0), Random.insideUnitSphere * 2, .147f, .194f);
+            if (!r.HasPopper)
+                Swing();
+            if (r.HasPopper)
+                FX("bit5", at, Vector3.zero, .089f, .054f, 4);
             break;
         case Run.Kill:
             bool big = r.mobs[i].ace || r.mobs[i].boss;
@@ -302,22 +272,41 @@ public partial class Flight : MonoBehaviour
             }
             FX("splat" + k, V(at.x, .011f + Random.value * .009f, at.z), Vector3.zero, 7, big ? 2.9f : 1.48f, 1);
             for (int j = 0; j < (big ? 30 : 10); j++)
-                FX(j % 4 == 0 ? "star" : "bit" + k, at, Random.insideUnitSphere * 5 + Vector3.up * 4,
-                   .39f + Random.value * .39f, .123f + Random.value * .266f);
+                FX("bit" + k, at, Random.insideUnitSphere * 5 + Vector3.up * 4, .39f + Random.value * .39f,
+                   .123f + Random.value * .266f);
             break;
         case Run.Grab:
-            FX(dropNames[r.mobs[i].kind], at, k < 0 ? inlet : transform.position, .27f, .8f, 2);
+            FX(dropNames[r.mobs[i].kind], at,
+               k < 0 ? Intake(-k - 1) : transform.TransformPoint(V(-.211f, -.25f, .649f)), .277f, .61f,
+               k < 0 ? 2 : 5);
             break;
         case Run.Empty:
             for (int j = 0; j < Math.Min(8, i); j++)
-                FX(dropNames[r.stage], transform.position + transform.forward * .74f - transform.up * .34f, inlet,
-                   .37f + .037f * j, 1, 2);
+                FX(mobNames[r.bays[k].line.Peek().kind],
+                   transform.position + transform.forward * .74f - transform.up * .34f,
+                   Intake(k) - V(0, .984f, 0), .502f + .053f * j, .58f, 2);
             break;
         case Run.Sale:
-            sale = .4f;
+            sale = 1.06f;
             saleKind = i;
             lastBlend = k;
-            FX("soda" + i, V(2.43f, 1.287f, 5.69f), Vector3.zero, 2.03f, 1, 3);
+            break;
+        case Run.Packed:
+            FX(dropNames[k], V(Run.LaneX[i] * .01f, 1.33f, -7.49f), V(0, 1, 0), .19f, .19f);
+            break;
+        case Run.Shipped:
+            salePrice = i;
+            for (int j = 0; j < 5; j++)
+                FX("star", V(0, 1.58f, -21.26f), Random.insideUnitSphere * 3 + V(0, 5, 0), .73f, .34f);
+            break;
+        case Run.Charged:
+            Banner("SKY DECK    /    BURST READY");
+            break;
+        case Run.Siren:
+            Banner("LAST CALL    /    12s TO SHIP");
+            break;
+        case Run.Landed:
+            Banner("MISSED    /    PICK IT BACK UP");
             break;
         case Run.Surge:
             blast = .52f;
@@ -361,18 +350,18 @@ public partial class Flight : MonoBehaviour
             case 2:
                 p = Vector3.Lerp(p, e.speed, t) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * 1.42f);
                 break;
-            case 3:
-                p.x += Mathf.Min(1, t * 1.49f) * 5.29f;
-                if (t > .67f)
-                    p.y = 3.49f + Mathf.Pow((t - .67f) * 3, 2) * 11;
-                h = 1.228f;
+            case 5:
+                p = Vector3.Lerp(p, transform.TransformPoint(V(-.221f, -.302f, .633f)), t);
+                h *= 1 - .69f * t;
                 break;
             case 4:
-                var start = transform.TransformPoint(V(.253f, -.123f, .899f));
+                var start = transform.TransformPoint(V(.253f, -.189f, .968f));
                 var d = p - start;
                 Draw(e.name, (p + start) / 2, Quaternion.LookRotation(d), V(h, h, d.magnitude));
                 continue;
             }
+            if ((p - transform.position).sqrMagnitude < .138f)
+                continue;
             Prop(e.name, p, e.type == 1 ? e.spin : anim * 126 + e.spin, h);
         }
         if (blast > 0)
@@ -381,39 +370,128 @@ public partial class Flight : MonoBehaviour
     void View(float dt)
     {
         anim += dt;
+        swingTime = Mathf.Max(0, swingTime - dt);
         shake = Mathf.Max(0, shake - dt);
         whiteHit -= dt;
         sale -= dt;
         blast -= dt;
         recoil = Mathf.Max(0, recoil - 7 * dt);
         bool title = page == Page.Title;
-        eye.fieldOfView = title ? 57 : fov + (r.rush > 0 && motion ? 4 : 0);
+        eye.fieldOfView = title ? 60 : fov + (r.rush > 0 && motion ? 4 : 0);
         if (showcase != "")
         {
             ShowcaseArt();
             return;
         }
+        if (page == Page.Guide)
+        {
+            Inspect();
+            return;
+        }
         if (title)
         {
-            transform.position = V(-1.66f, 2.07f, -6.72f);
-            transform.rotation = Q(-6 + Mathf.Sin(anim * .42f) * 1.61f, 6);
+            transform.position = V(-6.118f, 2.24f, 6.48f);
+            transform.rotation = Q(-1 + Mathf.Sin(anim * .42f) * 1.61f, .2f);
         }
         else
         {
-            var target = V(r.x * .01f, 1.82f + (motion ? .035f * Mathf.Sin(bob) : 0), r.z * .01f);
+            var target = V(r.x * .01f, 1.72f + r.y * .01f + (motion ? .035f * Mathf.Sin(bob) : 0), r.z * .01f);
             transform.position = Vector3.Lerp(transform.position, target, 1 - Mathf.Exp(-dt * 25));
             transform.rotation = Q(yaw, pitch + (motion ? shake * 8 * Mathf.Sin(anim * 170) : 0));
         }
         Scenery();
         Monsters(dt);
         Particles(dt);
-        if (!title && page != Page.Finale)
+        if (page == Page.Play && !hideHud)
+            Hands();
+    }
+    void Swing()
+    {
+        if (swingTime > .186f)
+            return;
+        swing = swing == 1 ? -1 : 1;
+        swingTime = .323f;
+    }
+    void Hands()
+    {
+        float f = Mathf.Tan(eye.fieldOfView * Mathf.Deg2Rad * .5f) / .637f;
+        float sway = motion ? .009f * Mathf.Sin(bob * .5f) : 0;
+        float bounce = motion ? .008f * Mathf.Cos(bob) : 0;
+        Vector3 carry = V(sway, (-.242f + bounce) * f, .624f);
+        Quaternion facing = transform.rotation;
+        bool showCargo = r.carried.count > 0 || r.bag.Count > 0 && !r.HasPopper;
+        if (r.CollectedCount > 0)
         {
-            var shift = V(.385f, -.309f, .519f) - V(0, 0, .049f) * recoil;
-            if (motion)
-                shift += V(.014f * Mathf.Sin(bob * .5f), .011f * Mathf.Cos(bob), 0);
-            Draw("nozzle", transform.TransformPoint(shift), transform.rotation * Q(-16, -8 - recoil * 7, 4),
-                 U(.56f), null, r.rush > 0 ? .126f : 0);
+            if (r.carried.count > 0)
+                Basket(transform.TransformPoint(carry - V(0, .053f, 0)), facing * Q(0, 6), .259f, r.carried,
+                       hand);
+            else if (showCargo)
+            {
+                int k = r.bag[0].kind;
+                Draw(mobNames[k], transform.TransformPoint(carry), facing * Q(-6, 21, 52),
+                     U(k == 2 ? .109f : .166f), hand, 0, new Color(.72f, .68f, .64f));
+            }
+            if (showGuide)
+            {
+                Vector3 land = V(r.LandX * .01f, .159f, r.LandZ * .01f);
+                bool ok = r.carried.count > 0
+                              ? Run.Len(r.LandX, r.LandZ - Run.Lift) < 348
+                              : Run.Len(r.LandX - Run.LaneX[r.NearLane(r.LandX)], r.LandZ - Run.Hopper) <= 267;
+                Prop("halo", land, 0, 1.24f);
+                if (ok)
+                    Prop("star", land + Vector3.up * .471f, anim * 126, .544f);
+            }
+        }
+        for (int j = -1; j <= 1; j += 2)
+        {
+            bool loaded = showCargo;
+            if (j == 1 && r.HasPopper && !loaded)
+            {
+                var pos = V(.363f + sway, (-.306f + bounce) * f, .587f - .046f * recoil);
+                var tool = transform.TransformPoint(pos);
+                var axis = facing * Q(-15, -8 - recoil * 6, 3);
+                var size = U(.464f);
+                Draw("nozzle", tool, axis, size, hand);
+                Draw("syrup", tool, axis * Q(0, 0, -anim * 137), size, hand, 0, FruitColors[r.stage] * 1.6f);
+                Draw("popRotor", tool, axis * Q(0, 0, anim * (r.rush > 0 ? 289 : 62)), size, hand);
+                if (r.rank[1] > 0)
+                    Draw("carousel", tool, axis, size, hand);
+                if (r.rank[1] >= 3)
+                    Draw("popCrest", tool, axis * Q(0, 0, anim * 29), size, hand);
+                int pips = r.rush > 0 ? 8 : r.charge * 8 / 100;
+                for (int q = 0; q < pips; q++)
+                    Draw("box", tool + axis * V(0, .308f, -.168f + .038f * q) * size.x, axis,
+                         V(.139f, .009f, .025f) * size.x, hand, 0, q < 7 ? C("AAFFF5") : Yellow);
+                continue;
+            }
+            float punch = !r.HasPopper && swing == j ? Mathf.Sin(swingTime / .323f * Mathf.PI) : 0;
+            float side = loaded ? .204f : .321f;
+            var at = V(j * (side - punch * .208f) + sway,
+                       ((loaded ? -.311f : -.313f) + bounce + punch * .211f) * f, .427f + .218f * punch);
+            Vector3 elbow = V(.474f * j, -.545f * f, .155f);
+            var arm = at - elbow;
+            var angle = Quaternion.Slerp(Q(-j * 23, -13), Quaternion.LookRotation(arm), punch);
+            float glove = .514f + .137f * punch;
+            if (punch > .043f)
+            {
+                Vector3 wrist = at - angle * Vector3.forward * .242f * glove;
+                Vector3 sleeve = wrist - elbow;
+                Draw("pad", transform.TransformPoint((wrist + elbow) * .5f),
+                     facing * Quaternion.FromToRotation(Vector3.up, sleeve),
+                     V(.236f * glove, sleeve.magnitude * .534f, .236f * glove), hand, 0, C("354747"));
+            }
+            Draw(j == 1 ? "right" : "left", transform.TransformPoint(at), facing * angle * Q(0, 0, j * 18),
+                 U(glove), hand);
+            var wristRotation = facing * angle * Q(0, 0, j * 18);
+            if (r.rank[0] >= 1)
+                Draw("gauntlet", transform.TransformPoint(at), wristRotation, U(glove), hand);
+            if (j == -1 && r.rank[2] > 0)
+            {
+                Draw("vortexCuff", transform.TransformPoint(at), wristRotation, U(glove), hand);
+                if (r.rank[2] >= 3)
+                    Draw("vortexHalo", transform.TransformPoint(at), wristRotation * Q(0, 0, anim * 96), U(glove),
+                         hand);
+            }
         }
     }
 }
