@@ -7,7 +7,7 @@
 <title>Fizzlift — Monster hunting meets soda making</title>
 <meta name="description" content="Hunt mutant fruit, feed the presses and ship soda from a flying factory. A free, open-source, first-person arcade game.">
 <meta property="og:title" content="Fizzlift">
-<meta property="og:description" content="A flying factory. Eighteen breeds of mutant fruit. One very thirsty festival.">
+<meta property="og:description" content="A flying factory. Thirty-eight forms of mutant fruit. One very thirsty festival.">
 <meta property="og:image" content="https://nearbycoder.github.io/fizzlift/art/Hero.webp">
 <link rel="icon" href="art/icon.png">
 <link rel="preload" as="font" href="art/Display.ttf" type="font/ttf" crossorigin>
@@ -15,6 +15,7 @@
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="wings" viewBox="0 0 88 36"><path d="M39 4h10m-8 1v7l-5 6v13h16V18l-5-6V5M36 19h16m-16 7h16M2 10h29M9 16h22m-15 6h15m26-12h29m-29 6h22m-22 6h15" stroke-width="3.1"/></symbol>
 <symbol id="play" viewBox="0 0 24 24"><path d="M5 4q0-3 3-1.5l13 8q2.2 1.5 0 3l-13 8Q5 23 5 20Z" fill="currentColor" stroke="none"/></symbol>
 <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 16v4h18v-4"/></symbol>
 <symbol id="arrow" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
@@ -34,7 +35,7 @@
 <img src="art/Hero.webp" alt="A citrus crab, winged blueberry, tusked plum and dragon fruit mantis on the factory floor" fetchpriority="high" class="hero-art">
 <div class="bound">
 <div class="splash">
-<p class="kicker">Airborne Bottling Works</p>
+<p class="kicker"><svg aria-hidden="true"><use href="#wings"/></svg>Airborne Bottling Works</p>
 <h1>Fizzlift</h1>
 <p class="intro">Kill the fruit. Ship the soda.</p>
 <div class="actions">
@@ -44,7 +45,7 @@
 </div></div>
 </section>
 <div class="stripe"><div class="bound">
-<span>6 sky stops</span><span>18 fruit forms</span><span>85 upgrades</span><span>6 bosses</span>
+<span>6 sky stops</span><span>38 fruit forms</span><span>85 upgrades</span><span>6 bosses</span>
 </div></div>
 <section class="bound gameplay" id="gameplay">
 <div class="info">
@@ -68,6 +69,9 @@
 <button aria-pressed="false" data-image="Mode2">Full gore</button>
 <button aria-pressed="false" data-image="Mode1">Light gore</button>
 <button aria-pressed="false" data-image="Mode0">Gore off</button>
+<button aria-pressed="false" data-image="Shop">Workshop</button>
+<button aria-pressed="false" data-image="Board">Report</button>
+<button aria-pressed="false" data-image="Atlas">Sky route</button>
 </div></div>
 </section>
 <section id="lineup">
@@ -96,24 +100,35 @@
 </div>
 </div>
 </div>
+<div class="arrivals" id="arrivals">
+<div class="manifest">
+<div><p class="kicker">20 new arrivals</p><h3 id="port">Tangerine Pier</h3></div>
+<div class="pager">
+<button type="button" aria-label="Previous stop" data-step="-1"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+<span id="stop-count">01 / 06</span>
+<button type="button" aria-label="Next stop" data-step="1"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+</div>
+</div>
+<div id="arrivals-list" aria-live="polite"></div>
+</div>
 </div>
 </section>
 <section id="downloads" class="bound">
-<p class="kicker">Free &amp; open source • v1.2.0</p>
+<p class="kicker">Free &amp; open source • v1.3.0</p>
 <h2>Clock in <em>anywhere.</em></h2>
 <p>Play in your browser or download a build. Saves stay local to the device and version of the player you use.</p>
 <div class="links">
 <a href="play/"><svg><use href="#play"/></svg>Play online<small>WebGL 2</small></a>
-<a href="https://github.com/nearbycoder/fizzlift/releases/download/v1.2.0/Fizzlift-macOS-universal.zip"><svg><use href="#down"/></svg>macOS<small>Apple silicon + Intel</small></a>
-<a href="https://github.com/nearbycoder/fizzlift/releases/download/v1.2.0/Fizzlift-Windows-x64.zip"><svg><use href="#down"/></svg>Windows<small>64-bit ZIP</small></a>
-<a href="https://github.com/nearbycoder/fizzlift/releases/download/v1.2.0/Fizzlift-Linux-x86_64.tar.gz"><svg><use href="#down"/></svg>Linux<small>x86-64 archive</small></a>
-<a href="https://github.com/nearbycoder/fizzlift/releases/download/v1.2.0/Fizzlift-Android-arm64.apk"><svg><use href="#down"/></svg>Android<small>ARM64 test APK</small></a>
-<a href="https://github.com/nearbycoder/fizzlift/releases/download/v1.2.0/Fizzlift-iOS-unsigned.zip"><svg><use href="#down"/></svg>iOS<small>Unsigned app for developers</small></a>
+<a href="https://github.com/nearbycoder/fizzlift/releases/download/v1.3.0/Fizzlift-macOS-universal.zip"><svg><use href="#down"/></svg>macOS<small>Apple silicon + Intel</small></a>
+<a href="https://github.com/nearbycoder/fizzlift/releases/download/v1.3.0/Fizzlift-Windows-x64.zip"><svg><use href="#down"/></svg>Windows<small>64-bit ZIP</small></a>
+<a href="https://github.com/nearbycoder/fizzlift/releases/download/v1.3.0/Fizzlift-Linux-x86_64.tar.gz"><svg><use href="#down"/></svg>Linux<small>x86-64 archive</small></a>
+<a href="https://github.com/nearbycoder/fizzlift/releases/download/v1.3.0/Fizzlift-Android-arm64.apk"><svg><use href="#down"/></svg>Android<small>ARM64 test APK</small></a>
+<a href="https://github.com/nearbycoder/fizzlift/releases/download/v1.3.0/Fizzlift-iOS-unsigned.zip"><svg><use href="#down"/></svg>iOS<small>Unsigned app for developers</small></a>
 </div>
 <p class="fine">This build is silent. Music and effects are planned. The Mac build is unnotarized. iOS requires Apple signing and provisioning before installation.</p>
 </section>
 </main>
-<footer><div class="bound"><a class="brand" href="#">Fizzlift</a><a href="https://github.com/nearbycoder/fizzlift#how-to-play">Controls</a><a href="https://github.com/nearbycoder/fizzlift/releases/tag/v1.2.0">All builds</a><a href="https://github.com/nearbycoder/fizzlift">Source <svg><use href="#arrow"/></svg></a></div></footer>
+<footer><div class="bound"><a class="brand" href="#">Fizzlift</a><a href="https://github.com/nearbycoder/fizzlift#how-to-play">Controls</a><a href="https://github.com/nearbycoder/fizzlift/releases/tag/v1.3.0">All builds</a><a href="https://github.com/nearbycoder/fizzlift">Source <svg><use href="#arrow"/></svg></a></div></footer>
 <script src="factory.js"></script>
 </body>
 </html>
