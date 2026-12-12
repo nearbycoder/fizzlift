@@ -1,0 +1,511 @@
+using System;
+using System.Collections.Generic;
+
+namespace Fizzlift
+{
+// Integer centimetres, 20 Hz. All game rules (including purchases) run here.
+public sealed class Run
+{
+    public const int Hz = 20, Count = 6, Duration = 60 * Hz, Hopper = 575, Radius = 1230, Max = 56;
+    public const int Attack = 1, Vacuum = 2, Pulse = 4;
+    public static readonly string[] Places = { "Tangerine Pier", "Lime Lagoon",  "Bluebell Bluffs",
+                                               "Plum Hollow",    "Pitaya Peaks", "Solar Summit" };
+    public static readonly string[] Fruit = { "Tang", "Limeling", "Bluebat", "Plumkin", "Pitaya", "Pineking" };
+    public static readonly string[] Kings = { "Big Zest",   "The Sour Baron", "Admiral Blue",
+                                              "Count Pulp", "Madame Thorn",   "King Bristle" };
+    public static readonly string[] Notes = {
+        "The soda tap at the pier ran dry. Then the oranges grew teeth. Kill the Tangs and send us your first " +
+        "batch!",
+        "The Limelings drank the lagoon. Watch for their zigzags. Alternate flavors in the press to make blends.",
+        "The Bluebats travel in tight little flocks. Save a shockwave for when they swoop in together.",
+        "There's a rumble under the orchard. The purple ones charge straight at you. Sidestep and burst the " +
+        "pack.",
+        "These prickly pink things take a beating. Get close to double your damage, then suck up the whole " +
+        "spill.",
+        "The last tap in the sky belongs to King Bristle. Finish the summit order, bring him down and light " +
+        "the festival."
+    };
+    public static readonly string[] Gear = { "Thump",   "Ricochet",  "Vortex", "Flask",
+                                             "Rollers", "Twin taps", "Skates", "Bee crew" };
+    public static readonly int[] Caps = { 10, 5, 6, 8, 10, 5, 6, 5 };
+    static readonly int[] BaseCost = { 85, 790, 120, 65, 95, 980, 180, 1300 };
+    static readonly int[] Life = { 8, 17, 26, 42, 63, 96 };
+    static readonly int[] Price = { 3, 7, 15, 34, 78, 185 };
+    static readonly int[] Orders = { 245, 780, 1500, 2300, 3500, 5200 };
+    static readonly int[] Heads = { 115, 165, 225, 275, 320, 410 };
+    static readonly int[] Mixes = { 0, 75, 140, 220, 300, 415 };
+    public static readonly string[] Perks = { "Golden hour", "Swarm call", "Turbo press" };
+    public static readonly string[] PerkText = { "+35% coins", "More targets", "+40% speed" };
+    public struct Mob
+    {
+        public int x, z, vx, vz, kind, hp, full, flash, wait, turn;
+        public bool boss, rare, ace;
+        public bool Live => wait == 0 && hp > 0;
+        public bool Core => wait == 0 && hp == 0;
+    }
+    public struct Seed
+    {
+        public int kind;
+        public bool rare;
+    }
+    public Mob[] mobs = new Mob[Max];
+    public int[] rank = new int[8], kills = new int[Count], logStars = new int[Count];
+    public Queue<Seed> line = new Queue<Seed>();
+    public List<Seed> bag = new List<Seed>();
+    public int x, z, heading, tilt = 7, left, day, stage, perk, cycle, score, earned, shipped, featured, mixed,
+                              kingKills;
+    public int totalKills, totalSold, totalMix, record, rares, combo, charge, rush, delay, streak;
+    public int todayKills, todaySold, todayCoins, todayMix, todayBest, peakLine, todayIdle, daysHere;
+    public int focus = -1, grind, guard, prev = -1, stars, boosts;
+    int fire, bee;
+    uint seed = 73471;
+    public bool crowned, won, stamped;
+    public int stamps;
+    public int AceSlot => Max - 2;
+    public static readonly string[] Aces = { "Dash", "Shell", "Spark" };
+    public int AceKind => Math.Min(2, stamps);
+    public bool AceHunt => mobs[AceSlot].Live;
+    public bool BossHunt => mobs[BossSlot].Live;
+    public bool Playing => left > 0;
+    public int Order => Orders[stage] * (4 + cycle) / 4;
+    public int Hunt => Heads[stage] * (4 + cycle) / 4;
+    public int Mix => Mixes[stage] * (4 + cycle) / 4;
+    public bool Qualified => stamps == 3 && shipped >= Order && featured >= Hunt && mixed >= Mix;
+    public bool Complete => Qualified && crowned;
+    public int Capacity => 5 + 3 * rank[3];
+    public int Power => 2 + rank[0] * (rank[0] + 3) / 2;
+    public int Reach => 380 + rank[2] * 105;
+    public int Speed => 29 + rank[6] * 4;
+    public int Rate => (9 + rank[4] * 4 + (rank[4] * rank[4] / 2)) * (perk == 2 ? 14 : 10) / 10;
+    public int Multi => 1 + rank[5];
+    public int Slots => 14 + stage * 3 + (perk == 1 ? 11 : 0);
+    public int FireRange => 1250;
+    public int Dist => Len(x, z - Hopper);
+    public bool Delivery => Dist <= 305 || (Dist < 1150 && Aim(-x, Hopper - z, heading, 235));
+    public bool Frenzy => left > 0 && left <= Hz * 14;
+    public int BossSlot => Max - 1;
+    public int BonusGoal => 7 + stage * 3;
+    public bool Bonus => todayBest >= BonusGoal;
+    public int Gift => Price[stage] * (12 + stage * 6);
+    public Action<int, int, int> onEvent;
+    public const int Hit = 0, Kill = 1, Grab = 2, Empty = 3, Sale = 4, Surge = 5, Boss = 6, Bump = 7, Shield = 8;
+    static readonly int[] sin = MakeSin();
+    static int[] MakeSin()
+    {
+        var a = new int[360];
+        for (int i = 0; i < 360; i++)
+            a[i] = (int)Math.Round(Math.Sin(i * Math.PI / 180) * 1000);
+        return a;
+    }
+    public static int Sin(int deg) => sin[(deg % 360 + 360) % 360];
+    public static int Cos(int deg) => Sin(deg + 90);
+    public static int Len(int a, int b) => (int)Math.Sqrt(a * a + b * b);
+    int Roll(int max)
+    {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        return (int)(seed % (uint)max);
+    }
+    static bool Aim(int dx, int dz, int yaw, int width)
+    {
+        int side = Math.Abs(dx * Cos(yaw) - dz * Sin(yaw));
+        int dot = dx * Sin(yaw) + dz * Cos(yaw);
+        return dot > 0 && side < width * 1000 + dot / 12;
+    }
+    public int Need(int i) => i == 5 || i == 1 || i == 7 ? rank[i] + 1 : rank[i] / 2;
+    public int Cost(int i)
+    {
+        int n = BaseCost[i];
+        for (int j = 0; j < rank[i]; j++)
+            n = i == 1 || i == 5 || i == 7 ? n * 5 : n * 247 / 100;
+        return n;
+    }
+    public bool Buy(int i)
+    {
+        if (Playing || won || i < 0 || i >= 8 || rank[i] >= Caps[i] || Need(i) > stage || Cost(i) > score)
+            return false;
+        score -= Cost(i);
+        rank[i]++;
+        return true;
+    }
+    public bool Depart()
+    {
+        if (Playing || won || !Complete)
+            return false;
+        logStars[stage] = (daysHere <= 6 ? 3 : daysHere <= 9 ? 2 : 1);
+        stars += logStars[stage];
+        if (stage == Count - 1)
+        {
+            won = true;
+            return true;
+        }
+        stage++;
+        stamps = shipped = featured = mixed = daysHere = 0;
+        crowned = false;
+        return true;
+    }
+    public bool Begin(int choice)
+    {
+        if (Playing || won || choice < 0 || choice > 2)
+            return false;
+        stamped = false;
+        perk = choice;
+        day++;
+        daysHere++;
+        left = Duration;
+        x = 0;
+        z = -650;
+        heading = 0;
+        todayKills = todaySold = todayMix = todayCoins = todayBest = peakLine = todayIdle = combo = streak =
+            fire = delay = bee = rush = 0;
+        focus = -1;
+        guard = 0;
+        tilt = 7;
+        for (int i = 0; i < Max; i++)
+        {
+            mobs[i] = new Mob { wait = -1 };
+            if (i < Slots)
+                Spawn(i);
+        }
+        for (int i = 0; i < 3; i++)
+        {
+            mobs[i].x = (i - 1) * 315;
+            mobs[i].z = i == 1 ? -150 : -260;
+            mobs[i].vx = mobs[i].vz = 0;
+            mobs[i].turn = 23 + i * 7;
+        }
+        if (Qualified && !crowned)
+            Spawn(BossSlot);
+        return true;
+    }
+    void Spawn(int i)
+    {
+        int r = Roll(360), d = 410 + Roll(760);
+        bool king = i == BossSlot, ace = i == AceSlot;
+        int k = king || ace || i < 2 || Roll(100) < 50 ? stage : Roll(stage + 1);
+        bool rare = !king && !ace && i != 1 && Roll(100) < (Frenzy ? 28 : 6);
+        int hp = Life[k] * (king ? 30 : ace ? (AceKind == 1 ? 14 : 9) : rare ? 2 : 1) * (4 + cycle) / 4;
+        int sx = Sin(r) * d / 1000, sz = Cos(r) * d / 1000;
+        if (sz > 360 && sx > -340 && sx < 900)
+            sz = -sz;
+        if (left == Duration && sz < 0 && Math.Abs(sx) < 510)
+        {
+            sx = sx < 0 ? -610 - Roll(340) : 610 + Roll(340);
+            sz = Roll(720) - 420;
+        }
+        if (Len(sx - x, sz - z) < 360)
+        {
+            sx = -sx;
+            sz = Math.Min(355, -sz);
+        }
+        if (king || ace)
+        {
+            sx = 0;
+            sz = 20;
+            if (Len(sx - x, sz - z) < 405)
+            {
+                sx = x > 0 ? -560 : 560;
+                sz = -242;
+            }
+        }
+        mobs[i] = new Mob { x = sx,      z = sz,      hp = hp,   full = hp,          kind = k,
+                            rare = rare, boss = king, ace = ace, turn = 2 + Roll(30) };
+        if (ace || king)
+            onEvent?.Invoke(Boss, i, k);
+    }
+    static void Limit(ref int px, ref int pz, int radius)
+    {
+        int n = Len(px, pz);
+        if (n > radius)
+        {
+            px = px * radius / n;
+            pz = pz * radius / n;
+        }
+        if (pz > 390 && px > -315 && px < 915)
+        {
+            if (pz - 390 <= Math.Min(px + 315, 915 - px))
+                pz = 390;
+            else
+                px = px < 300 ? -315 : 915;
+        }
+    }
+    void Walk(ref Mob m)
+    {
+        if (--m.turn <= 0)
+        {
+            int angle = Roll(360), s = 5 + Roll(6) + m.kind;
+            int dx = x - m.x, dz = z - m.z, n = Math.Max(1, Len(dx, dz));
+            m.turn = 12 + Roll(32);
+            if (m.ace || m.boss || m.kind == 3 || Roll(100) < 32)
+            {
+                s = m.ace ? (AceKind == 0 ? 29 : AceKind == 1 ? 10 : 19) : m.kind == 3 ? 24 : m.boss ? 15 : 11;
+                m.vx = dx * s / n;
+                m.vz = dz * s / n;
+            }
+            else if (m.kind == 2)
+            {
+                m.vx = (dx - dz) * 13 / n;
+                m.vz = (dx + dz) * 13 / n;
+            }
+            else
+            {
+                m.vx = Sin(angle) * s / 1000;
+                m.vz = Cos(angle) * s / 1000;
+            }
+        }
+        if (m.kind == 1 && m.turn % 10 == 0)
+        {
+            int v = m.vx;
+            m.vx = -m.vz;
+            m.vz = v;
+        }
+        if ((m.kind == 5 || m.ace && AceKind == 2) && m.turn % 17 == 0)
+        {
+            m.vx = -m.vx;
+            m.vz = -m.vz;
+        }
+        int ax = m.x + m.vx, az = m.z + m.vz;
+        Limit(ref ax, ref az, Radius - 35);
+        if (ax != m.x + m.vx || az != m.z + m.vz)
+        {
+            m.vx = -m.vx;
+            m.vz = -m.vz;
+            m.turn = 6;
+        }
+        m.x = ax;
+        m.z = az;
+        if (m.flash > 0)
+            m.flash--;
+        int gap = m.boss ? 231 : m.ace ? 155 : 115;
+        if (Len(x - ax, z - az) < gap)
+        {
+            int d = Math.Max(1, Len(x - ax, z - az));
+            m.x = x + (ax - x) * gap / d;
+            m.z = z + (az - z) * gap / d;
+            if (ax == x && az == z)
+                m.x += gap;
+            Limit(ref m.x, ref m.z, Radius - 35);
+            if (delay != 0)
+                return;
+            int n = Math.Max(1, Len(x - ax, z - az));
+            x += (x - ax) * 58 / n;
+            z += (z - az) * 58 / n;
+            Limit(ref x, ref z, Radius);
+            m.vx = -m.vx;
+            m.vz = -m.vz;
+            delay = 15;
+            onEvent?.Invoke(Bump, 0, 0);
+        }
+    }
+    void Strike(int i, int damage)
+    {
+        ref var m = ref mobs[i];
+        if (!m.Live || m.boss && guard > 0)
+            return;
+        int old = m.hp;
+        m.hp = Math.Max(0, m.hp - damage);
+        if (m.boss && old > m.full / 2 && m.hp <= m.full / 2)
+        {
+            m.hp = m.full / 2;
+            guard = 3 + stage;
+            m.x = x > 0 ? -605 : 605;
+            m.z = -272;
+            onEvent?.Invoke(Shield, guard, 0);
+        }
+        m.flash = 3;
+        onEvent?.Invoke(Hit, i, damage);
+        if (m.hp != 0)
+            return;
+        if (guard > 0)
+            guard--;
+        if (m.ace)
+        {
+            stamps++;
+            stamped = true;
+        }
+        if (m.boss)
+        {
+            crowned = true;
+            kingKills++;
+        }
+        totalKills++;
+        todayKills++;
+        kills[m.kind]++;
+        if (m.kind == stage)
+            featured++;
+        if (m.rare)
+            rares++;
+        combo++;
+        streak = 58;
+        todayBest = Math.Max(todayBest, combo);
+        record = Math.Max(record, combo);
+        if (rush == 0)
+            charge = Math.Min(100, charge + (m.rare ? 20 : 9));
+        onEvent?.Invoke(Kill, i, m.kind);
+    }
+    void Add(int money)
+    {
+        score += money;
+        earned += money;
+        todayCoins += money;
+    }
+    void Process()
+    {
+        peakLine = Math.Max(peakLine, line.Count);
+        if (line.Count == 0)
+        {
+            todayIdle++;
+            return;
+        }
+        grind += Rate * (rush > 0 ? 2 : 1);
+        while (grind >= 240 && line.Count > 0)
+        {
+            grind -= 240;
+            Seed b = line.Dequeue();
+            bool blend = prev >= 0 && prev != b.kind;
+            int count = Multi;
+            if (blend)
+            {
+                mixed++;
+                todayMix++;
+                totalMix++;
+            }
+            int price = Price[b.kind] * count * (b.rare ? 4 : 1) * (blend ? 2 : 1);
+            Add(price * (perk == 0 ? 135 : 100) / 100);
+            shipped += count;
+            todaySold += count;
+            totalSold += count;
+            prev = b.kind;
+            onEvent?.Invoke(Sale, b.kind, blend ? 1 : 0);
+        }
+    }
+    // Move uses 0..359 for world-space directions and 360 for stationary.
+    public bool Tick(int yaw, int move, int keys, int pitch = 14)
+    {
+        if (!Playing || yaw < 0 || yaw >= 360 || move < 0 || move > 360 || keys < 0 || keys > 7)
+            return false;
+        heading = yaw;
+        tilt = pitch;
+        if (move < 360)
+        {
+            int s = Speed + (rush > 0 ? 9 : 0);
+            x += Sin(move) * s / 1000;
+            z += Cos(move) * s / 1000;
+            Limit(ref x, ref z, Radius);
+        }
+        if (fire > 0)
+            fire--;
+        if (rush > 0)
+            rush--;
+        if (delay > 0)
+            delay--;
+        if (streak > 0 && --streak == 0)
+            combo = 0;
+        bool wave = (keys & Pulse) != 0 && charge == 100;
+        if (wave)
+        {
+            charge = 0;
+            rush = 72;
+            boosts++;
+            onEvent?.Invoke(Surge, 0, 0);
+        }
+        focus = -1;
+        int best = int.MaxValue;
+        int drone = -1;
+        bool collect = (keys & Vacuum) != 0 || rush > 0;
+        for (int i = 0; i < Max; i++)
+        {
+            ref var m = ref mobs[i];
+            if (m.wait < 0)
+                continue;
+            if (m.wait > 0)
+            {
+                if (--m.wait == 0)
+                    Spawn(i);
+                continue;
+            }
+            if (m.Live)
+                Walk(ref m);
+            int dx = m.x - x, dz = m.z - z, n = Len(dx, dz);
+            if (m.Live)
+            {
+                int w = m.boss ? 178 : m.ace ? 135 : m.rare ? 96 : 74;
+                int height = m.boss ? 5 : m.ace ? 48 : 85;
+                bool vertical = Math.Abs(n * Sin(tilt) - height * Cos(tilt)) < 1000 * w + 157 * n;
+                if (n <= FireRange && vertical && Aim(dx, dz, yaw, w) && (!m.boss || guard == 0))
+                {
+                    int err = Math.Abs(dx * Cos(yaw) - dz * Sin(yaw)) / 180;
+                    if (n + err < best)
+                    {
+                        focus = i;
+                        best = n + err;
+                    }
+                }
+                if (wave && n < 730)
+                    Strike(i, Power * 4);
+            }
+            if (!m.Core)
+                continue;
+            if (drone == -1)
+                drone = i;
+            if (bag.Count < Capacity && (n < 130 || (collect && n < Reach + (rush > 0 ? 350 : 0))))
+            {
+                if (n > 130)
+                {
+                    m.x -= dx * 106 / n;
+                    m.z -= dz * 106 / n;
+                }
+                else
+                {
+                    bag.Add(new Seed { kind = m.kind, rare = m.rare || m.boss || m.ace });
+                    m.wait = m.boss || m.ace ? -1 : Frenzy ? 14 : 38;
+                    onEvent?.Invoke(Grab, i, m.kind);
+                    if (drone == i)
+                        drone = -1;
+                }
+            }
+        }
+        if (focus >= 0 && (keys & Attack) != 0 && fire == 0 && mobs[focus].Live)
+        {
+            var t = mobs[focus];
+            fire = rush > 0 ? 2 : 4;
+            Strike(focus, Power * (Len(x - t.x, z - t.z) < 345 ? 2 : 1));
+            int hops = rank[1];
+            for (int i = 0; i < Max && hops > 0; i++)
+            {
+                var m = mobs[i];
+                if (i != focus && m.Live && Len(m.x - t.x, m.z - t.z) < 420 + rank[1] * 40)
+                {
+                    Strike(i, Power);
+                    hops--;
+                }
+            }
+        }
+        if (rank[7] > 0 && ++bee >= 100 / rank[7] && drone >= 0 && line.Count < 120)
+        {
+            ref var m = ref mobs[drone];
+            bee = 0;
+            line.Enqueue(new Seed { kind = m.kind, rare = m.rare || m.boss || m.ace });
+            m.wait = m.boss || m.ace ? -1 : 32;
+            onEvent?.Invoke(Grab, drone, -1);
+        }
+        if (bag.Count > 0 && (Dist <= 305 || ((keys & Vacuum) != 0 && Delivery)) && line.Count + bag.Count <= 160)
+        {
+            int amount = bag.Count;
+            foreach (var f in bag)
+                line.Enqueue(f);
+            bag.Clear();
+            onEvent?.Invoke(Empty, amount, 0);
+        }
+        Process();
+        if (!stamped && stamps < 3 && todayKills >= 8 && mobs[AceSlot].wait < 0)
+            Spawn(AceSlot);
+        if (!crowned && Qualified && mobs[BossSlot].wait < 0)
+            Spawn(BossSlot);
+        if (--left == 0 && Bonus)
+            Add(Gift);
+        return true;
+    }
+}
+}
