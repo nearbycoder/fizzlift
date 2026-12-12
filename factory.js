@@ -43,6 +43,9 @@ species.forEach((button, index) => button.addEventListener("click", () => {
 }));
 forms.forEach((button, i) => button.addEventListener("click", () => showForm(i)));
 const views = {
+  Guide: "Pitaya Sunburst specimen, base health and logged kills",
+  Settings: "Look sensitivity, field of view, touch controls and fruit gore settings",
+  Finale: "The six crowned rivals and the season’s final star count",
   Shop: "Workshop with upgrade ranks, prices and cash needed",
   Atlas: "Sky route with a Bluebat at Bluebell Bluffs",
   Board: "Shift report with flight order progress and a choice of three perks",
@@ -107,6 +110,7 @@ const newcomers = [
 let port = 0;
 function showArrivals(index) {
   port = index;
+  document.querySelector(".manifest").style.setProperty("--landscape", "url('art/stop" + index + ".webp')");
   document.querySelector("#port").textContent = creatures[index][0];
   document.querySelector("#stop-count").textContent = "0" + (index + 1) + " / 06";
   const list = document.querySelector("#arrivals-list");
