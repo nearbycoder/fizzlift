@@ -1,6 +1,6 @@
 # Fizzlift
 
-**[Play in your browser](https://nearbycoder.github.io/fizzlift/play/) · [Game site](https://nearbycoder.github.io/fizzlift/) · [Download 1.1.0](https://github.com/nearbycoder/fizzlift/releases/tag/v1.1.0) · [Playtest report](PLAYTEST.md)**
+**[Play in your browser](https://nearbycoder.github.io/fizzlift/play/) · [Game site](https://nearbycoder.github.io/fizzlift/) · [Download 1.2.0](https://github.com/nearbycoder/fizzlift/releases/tag/v1.2.0) · [Playtest report](PLAYTEST.md)**
 
 ![Big Zest and the rest of the incoming freight](docs/art/Hero.webp)
 
@@ -29,15 +29,17 @@ Kill mutant fruit and keep an airborne soda factory running. You start with a pa
 
 Hold Tab during a hunt for live orders. Open the Field Guide from the title screen to inspect all 18 regular forms and six bosses. Use the arrows to change species and Tab to cycle forms, or select them directly.
 
+**Fruit gore** defaults to **Full**. Each species breaks apart differently. You can pick up the remains, throw them into a press and watch the rollers spray juice. **Light** keeps a few drops of fruit-colored juice. **Off** keeps the bodies intact and removes splashes. Turning off camera motion also disables droplets on the screen. These choices leave hits, payouts and progress unchanged.
+
 Settings include sensitivity, field of view, reduced camera motion, on-screen tips, a 30 fps mode and combined attack and collection. Saves are local to your device or browser profile. Pause before closing a tab. Version 1.0 saves are replayed under the old rules before import. An active shift resumes at the new entrance with fresh enemies. Existing players get the popper and at least two Flask ranks.
 
 ![The sky deck above the hunting floor and three active presses](docs/art/Packed.webp)
 
 ## Builds
 
-[Release files and SHA-256 checksums](https://github.com/nearbycoder/fizzlift/releases/tag/v1.1.0) include universal macOS, Windows x64, Linux x86-64, Android ARM64, iOS ARM64 and WebGL. The Mac app is unnotarized. The Android APK uses a test signature and requires Android 8.0 or later. The iOS zip contains an unsigned device app. To deploy to an iPhone, build the Xcode project with your Apple team and a provisioning profile. The WebGL archive needs an HTTP host that serves WebAssembly.
+[Release files and SHA-256 checksums](https://github.com/nearbycoder/fizzlift/releases/tag/v1.2.0) include universal macOS, Windows x64, Linux x86-64, Android ARM64, iOS ARM64 and WebGL. The Mac app is unnotarized. The Android APK uses a test signature and requires Android 8.0 or later. The iOS zip contains an unsigned device app. To deploy to an iPhone, build the Xcode project with your Apple team and a provisioning profile. The WebGL archive needs an HTTP host that serves WebAssembly.
 
-Version 1.1.0 is silent. Music and sound effects are planned for a later release.
+Version 1.2.0 is silent. Music and sound effects are planned for a later release.
 
 ## Build from source
 
@@ -59,16 +61,17 @@ Run one Unity editor invocation at a time. The unsigned iOS compile needs Xcode.
 
 ### Art and captures
 
-The [Blender library](Art/Fizzlift.blend) contains the editable models grouped by prop. [Art/make.py](Art/make.py) assembles the [creatures](Art/orchard.py), [equipment](Art/equipment.py) and [factory](Art/platform.py), bakes contact shadows and exports the colored mesh archive. Regeneration overwrites both the Blender file and the archive. Save manual edits separately.
+The [Blender library](Art/Fizzlift.blend) contains the editable models grouped by prop. [Art/make.py](Art/make.py) assembles the [creatures](Art/orchard.py), [torn fruit and debris](Art/pulp.py), [equipment](Art/equipment.py) and [factory](Art/platform.py), bakes contact shadows and exports the colored mesh archive. Regeneration overwrites both the Blender file and the archive. Save manual edits separately.
 
 ```sh
 blender -b -t 6 -P Art/make.py
+Tools/pulp.sh
 mkdir -p Local/take
 Tools/proof.sh
 Tools/site-art.sh
 ```
 
-Use Blender 5.3.1 to regenerate. The Mac proof build captures representative game states, poses the gallery models and measures a full pod. Creating the take directory also records the gameplay clip from player commands. The site script uses cwebp and FFmpeg. The release player excludes the capture driver. See [scale and design notes](SCALE.md) for the camera and pacing checks.
+Use Blender 5.3.1 to regenerate. `Tools/pulp.sh` checks all three gore settings and captures each species at four phases of a kill in `Local/pulp/latest`. The Mac proof build captures representative game states, poses the gallery models and measures a full pod. Creating the take directory also records the gameplay clip from player commands. The site script uses cwebp and FFmpeg. The release player excludes the capture driver. See [scale and design notes](SCALE.md) for the camera and pacing checks.
 
 ## License
 

@@ -368,7 +368,7 @@ public partial class Flight
             if (lob.IsCase)
                 Basket(p, Q(t * 360), .86f, lob.lot);
             else
-                Draw(mobNames[lob.fruit[0].kind], p, Q(0, t * 360 + 35, 43), U(.53f));
+                Draw(Cargo(lob.fruit[0].kind), p, Q(0, t * 360 + 35, 43), U(.53f));
         }
     }
     void Basket(Vector3 p, Quaternion rot, float size, Run.Batch lot, Material material = null)
@@ -417,7 +417,7 @@ public partial class Flight
         Prop("hatch", intake);
         for (int j = 0; j < 6; j++)
             Draw("roller", intake + V(0, -.442f, .436f * (j - 2.5f)), Q(0, anim * (j % 2 == 0 ? 172 : -172)),
-                 V(1, .8f, .8f));
+                 V(1, .8f, .8f), wound: page == Page.Title ? 0 : rollers[i]);
         Panel(intake - V(0, 1.083f, 0), V(3.682f, .27f, 3.219f), "10192B");
         for (int s = -1; s <= 1; s += 2)
         {

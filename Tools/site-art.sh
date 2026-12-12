@@ -10,6 +10,14 @@ for n in 0 1 2 3 4 5; do
     cwebp -quiet -q 91 -resize 540 540 "Local/$n$trait.png" -o "docs/art/$n$trait.webp"
   done
 done
+if [ -f Local/pulp/latest/Settings.jpg ]; then
+  for n in 0 1 2 3 4 5; do
+    cwebp -quiet -q 92 -crop 216 0 720 720 -resize 540 540 "Local/pulp/latest/$n-15.jpg" -o "docs/art/${n}4.webp"
+  done
+  for n in 0 1 2; do
+    cwebp -quiet -q 91 "Local/pulp/latest/Mode$n.jpg" -o "docs/art/Mode$n.webp"
+  done
+fi
 cp Game/Assets/Resources/Type/{Display.ttf,Heavy.ttf,Book.ttf,OFL.txt} docs/art
 cp Game/Assets/Resources/Icon.png docs/art/icon.png
 if [ -f Local/take/0000.jpg ];then

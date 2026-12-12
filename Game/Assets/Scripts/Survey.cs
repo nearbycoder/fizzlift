@@ -50,7 +50,16 @@ public partial class Flight
             return;
         survey = true;
         Application.runInBackground = true;
-        StartCoroutine(Checks(args[i + 1]));
+        Application.logMessageReceived += (msg, trace, type) =>
+        {
+            if (type == LogType.Exception || type == LogType.Error || type == LogType.Assert)
+                Application.Quit(1);
+        };
+        gore = 2;
+        motion = true;
+        fov = 65;
+        SetEco(false);
+        StartCoroutine(Array.IndexOf(args, "-pulp") >= 0 ? PulpTest(args[i + 1]) : Checks(args[i + 1]));
 #endif
     }
     void Survey() {}
@@ -72,6 +81,7 @@ public partial class Flight
             factoryShop = name == "Shop2";
             noticeTime = shake = blast = sale = swingTime = recoil = 0;
             effects.Clear();
+            ClearPulp();
             string save = name;
             if (showcase == "")
             {
@@ -183,7 +193,10 @@ public partial class Flight
             Destroy(image);
         }
         if (Directory.Exists(Path.Combine(dir, "bench")))
+        {
             yield return MeasureCrowd(dir);
+            yield return MeasureImpacts(dir);
+        }
         if (Directory.Exists(Path.Combine(dir, "take")))
             yield return Film(dir);
         Application.Quit();
@@ -247,6 +260,7 @@ public partial class Flight
             journal = Journal.Read(File.ReadAllText(Path.Combine(dir, scene + ".run")));
             r.onEvent = Respond;
             effects.Clear();
+            ClearPulp();
             Array.Clear(sizes, 0, sizes.Length);
             anim = 4;
             noticeTime = bob = sale = swingTime = 0;

@@ -14,9 +14,9 @@ public static class Pack
     {
         PlayerSettings.companyName = "Nearby";
         PlayerSettings.productName = "Fizzlift";
-        PlayerSettings.bundleVersion = "1.1.0";
-        PlayerSettings.Android.bundleVersionCode = 2;
-        PlayerSettings.iOS.buildNumber = "2";
+        PlayerSettings.bundleVersion = "1.2.0";
+        PlayerSettings.Android.bundleVersionCode = 3;
+        PlayerSettings.iOS.buildNumber = "3";
         PlayerSettings.defaultScreenWidth = 1440;
         PlayerSettings.defaultScreenHeight = 900;
         PlayerSettings.fullScreenMode = FullScreenMode.Windowed;

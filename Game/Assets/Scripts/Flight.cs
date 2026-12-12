@@ -57,6 +57,7 @@ public partial class Flight : MonoBehaviour
         motion = PlayerPrefs.GetInt("motion", 1) == 1;
         simple = PlayerPrefs.GetInt("simple", Application.isMobilePlatform ? 1 : 0) == 1;
         showGuide = PlayerPrefs.GetInt("guide", 1) == 1;
+        gore = Mathf.Clamp(PlayerPrefs.GetInt("gore", 2), 0, 2);
         SetEco(PlayerPrefs.GetInt("eco", 0) == 1);
         display = new Run();
         display.Begin(1);
@@ -147,6 +148,7 @@ public partial class Flight : MonoBehaviour
         dirty = true;
         Save();
         effects.Clear();
+        ClearPulp();
         Array.Clear(sizes, 0, sizes.Length);
         yaw = r.heading;
         pitch = r.tilt;
@@ -381,6 +383,7 @@ public partial class Flight : MonoBehaviour
             PlayerPrefs.SetInt("motion", motion ? 1 : 0);
             PlayerPrefs.SetInt("simple", simple ? 1 : 0);
             PlayerPrefs.SetInt("guide", showGuide ? 1 : 0);
+            PlayerPrefs.SetInt("gore", gore);
             PlayerPrefs.SetInt("eco", eco ? 1 : 0);
             PlayerPrefs.Save();
         }
@@ -396,6 +399,7 @@ public partial class Flight : MonoBehaviour
             Save();
             selected = r.stage;
             effects.Clear();
+            ClearPulp();
             if (r.won)
                 SetPage(Page.Finale);
             else

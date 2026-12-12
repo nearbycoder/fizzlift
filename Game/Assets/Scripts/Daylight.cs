@@ -65,6 +65,10 @@ public partial class Flight
     }
     void OnDestroy()
     {
+        if (liquid != null)
+            Destroy(liquid);
+        if (splashes != null)
+            Destroy(splashes);
         if (heightAtlas != null)
             heightAtlas.Release();
         if (exposure != null)

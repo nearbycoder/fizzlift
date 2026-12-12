@@ -239,14 +239,20 @@ public partial class Flight
     void Settings(float x, float y)
     {
         Sheet(x, y, "SETTINGS", "LOCAL TO THIS DEVICE");
-        string[] labels = { "Look sensitivity",  "Field of view",  "Camera motion",
-                            "Combined controls", "On-screen tips", "Battery saver" };
-        string[] values = { sensitivity.ToString("0.0"), fov.ToString(),
-                            motion ? "On" : "Off",       simple ? "Pop and sip" : "Separate",
-                            showGuide ? "On" : "Off",    eco ? "30 fps" : "60 fps" };
-        for (int i = 0; i < 6; i++)
+        string[] labels = { "Look sensitivity", "Field of view", "Camera motion", "Combined controls",
+                            "On-screen tips",   "Battery saver", "Fruit gore" };
+        string[] values = { sensitivity.ToString("0.0"),
+                            fov.ToString(),
+                            motion ? "On" : "Off",
+                            simple ? "Hit and grab" : "Separate",
+                            showGuide ? "On" : "Off",
+                            eco ? "30 fps" : "60 fps",
+                            gore == 2   ? "Full"
+                            : gore == 1 ? "Light"
+                                        : "Off" };
+        for (int i = 0; i < labels.Length; i++)
         {
-            float b = y + 115 + i * 67;
+            float b = y + 108 + i * 59;
             Txt(labels[i], x + 44, b, 473, 53, 27, Ink, L);
             if (i < 2)
             {
@@ -270,8 +276,18 @@ public partial class Flight
                     showGuide = !showGuide;
                 if (i == 5)
                     SetEco(!eco);
+                if (i == 6)
+                {
+                    gore = (gore + 2) % 3;
+                    effects.Clear();
+                    ClearPulp();
+                }
             }
         }
+        Note(gore == 2   ? "Torn fruit, spray and lingering stains"
+             : gore == 1 ? "A small splash of fruit juice"
+                         : "No splashes or torn fruit",
+             x + 44, y + 529, 689, 60, 19, Dim);
         if (Button("DONE", x + 782, y + 531, 249, 63, Yellow))
             CloseSheet();
     }

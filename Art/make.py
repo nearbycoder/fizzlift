@@ -67,6 +67,7 @@ def badge(x,y,z,w,c):
 exec(compile((root/'forms.py').read_text(),str(root/'forms.py'),'exec'))
 # Each of the six species has a distinct rig and silhouette.
 exec(compile((root/'orchard.py').read_text(),str(root/'orchard.py'),'exec'))
+exec(compile((root/'pulp.py').read_text(),str(root/'pulp.py'),'exec'))
 for k,c in enumerate(flavors):
     d=shades[k]
     start('core'+str(k))
@@ -392,7 +393,7 @@ with path.open('wb') as f:
                         verts.append(struct.pack('<6f',p.x,p.z,p.y,n.x,n.z,n.y)+rgb)
                     indices.append(lut[key])
             ob.to_mesh_clear()
-        if name.startswith(('mob','boss','trait')) or name in ['right','left','bottleworks','nozzle','bee','gauntlet','pressTrim']:
+        if name.startswith(('mob','boss','trait','husk','remnant')) or name in ['right','left','bottleworks','nozzle','bee','gauntlet','pressTrim']:
             bake_occlusion(verts,indices,name)
         assert len(verts)<65536,name
         print(name,len(verts),len(indices)//3)

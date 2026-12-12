@@ -1,5 +1,5 @@
 Shader "Fizzlift/Enamel" {
- Properties { _Tint("Tint",Color)=(1,1,1,1) _Flash("Flash",float)=0 _Mode("Kind",float)=0 }
+ Properties { _Tint("Tint",Color)=(1,1,1,1) _Flash("Flash",float)=0 _Wound("Stain",float)=0 _Mode("Kind",float)=0 }
  SubShader {
   Pass {
    CGPROGRAM
@@ -16,7 +16,7 @@ Shader "Fizzlift/Enamel" {
      float sn,cs;sincos(radians,sn,cs);
      return float2(p.x*cs-p.y*sn,p.x*sn+p.y*cs);
    }
-   fixed4 _Tint; float _Flash,_Mode,_Night;
+   fixed4 _Tint; float _Flash,_Mode,_Night,_Wound;
    float4 _Sky,_Haze,_Deck,_Route; float _PressCount;
    v2f vert(app v){
      if(_Mode==4){
@@ -217,6 +217,19 @@ Shader "Fizzlift/Enamel" {
      col=lerp(col,float3(.584,1,.962),cold);
      if(_Mode==4)col+=float3(.171,.134,.083)*rim*sun+float3(.085,.089,.039)*pow(saturate(dot(n,h)),79);
      if(_Mode==3)col+=float3(.107,.125,.129)*rim+float3(.075,.071,.06)*pow(saturate(dot(n,h)),51);
+     if(_Wound>0.){
+        float2 pos=(i.local.xz+float2(.32,.77)*i.local.y)*(_Mode==3?3.2:.879);
+        float2 runs=tex2D(_Wear,pos*float2(.822,.414)).ra;
+        float2 beads=tex2D(_Wear,pos*float2(1.493,1.363)).ra;
+        float wet=runs.r*.64+beads.g*.36;
+        float coverage=_Wound*(_Mode==3?.26:.208);
+        float mask=smoothstep(.756-coverage,.795-coverage,wet);
+        float spray=smoothstep(.798-.124*_Wound,.838-.102*_Wound,beads.g);
+        float pits=saturate(mask+.84*spray);
+        float3 red=lerp(float3(.181,.003,.021),float3(.73,.034,.076),saturate(3*wet-1.32));
+        red=red*(.67+.474*lambert)+light*.721+strip*.107;
+        col=lerp(col,red,pits*.941);
+     }
      col=lerp(col,float3(1,.909,.692),_Flash);
      return float4(Air(col,distanceToView),1);
    }

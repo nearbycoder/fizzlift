@@ -39,6 +39,9 @@ public partial class Flight : MonoBehaviour
     readonly float[] sizes = new float[Run.Max], headings = new float[Run.Max];
     static readonly string[] AceFins = { "dashFins", "shellFins", "sparkFins" };
     readonly string[] distantNames = new string[6], bossNames = new string[6];
+    readonly string[] husks = new string[6], rinds = new string[6], remnants = new string[6];
+    int gore = 2;
+    string Cargo(int k) => gore == 2 ? husks[k] : mobNames[k];
     readonly string[] mobNames = new string[6], dropNames = new string[6];
     readonly string[,] traits = new string[6, 3];
     static readonly Color[] Strains = { Color.white, new Color(1.166f, .936f, .792f),
@@ -105,6 +108,9 @@ public partial class Flight : MonoBehaviour
         meshes["plane"] = plane;
         for (int k = 0; k < 6; k++)
         {
+            husks[k] = "husk" + k;
+            rinds[k] = "rind" + k;
+            remnants[k] = "remnant" + k;
             mobNames[k] = "mob" + k;
             distantNames[k] = "distant" + k;
             bossNames[k] = "boss" + k;
@@ -113,13 +119,16 @@ public partial class Flight : MonoBehaviour
                 traits[k, t] = "trait" + k + t;
         }
         BuildHall();
+        InitPulp();
     }
     void Draw(string model, Vector3 pos, Quaternion rot, Vector3 scale, Material mat = null, float flash = 0,
-              Color? tint = null, Vector4 pose = default)
+              Color? tint = null, Vector4 pose = default, float wound = 0)
     {
         block.Clear();
         if (mat == creature)
             block.SetVector("_Pose", pose);
+        if (gore == 2 && wound > .001f)
+            block.SetFloat("_Wound", wound);
         if (flash > 0)
             block.SetFloat("_Flash", flash);
         if (tint.HasValue)
@@ -138,7 +147,7 @@ public partial class Flight : MonoBehaviour
     void Prop(string key, Vector3 pos, float yaw = 0, float scale = 1) => Draw(key, pos, Q(yaw), U(scale));
     static Vector3 Place(Run.Mob m) => V(m.x * .01f, .79f, m.z * .01f);
     void Beast(int k, int strain, Vector3 pos, Quaternion rot, Vector3 size, Vector4 pose, Color coat,
-               float flash = 0)
+               float flash = 0, float wound = 0)
     {
         bool boss = strain == 3;
         if (boss)
@@ -146,11 +155,11 @@ public partial class Flight : MonoBehaviour
         Color color = boss ? coat : coat * Strains[strain];
         float cutoff = eco ? 8 : 12;
         bool far = (pos - transform.position).sqrMagnitude > cutoff * cutoff * size.y * size.y;
-        Draw(far ? distantNames[k] : mobNames[k], pos, rot, size, creature, flash, color, pose);
+        Draw(far ? distantNames[k] : mobNames[k], pos, rot, size, creature, flash, color, pose, wound);
         if (strain > 0)
-            Draw(traits[k, strain], pos, rot, size, creature, flash, color, pose);
+            Draw(traits[k, strain], pos, rot, size, creature, flash, color, pose, wound);
         if (boss)
-            Draw(bossNames[k], pos, rot, size, creature, flash, color, pose);
+            Draw(bossNames[k], pos, rot, size, creature, flash, color, pose, wound);
     }
     void Monsters(float dt)
     {
@@ -192,6 +201,7 @@ public partial class Flight : MonoBehaviour
             sizes[i] = h;
             Vector3 pos = positions[i];
             float range = (pos - transform.position).sqrMagnitude;
+            collapsed[i] = Mathf.Max(0, collapsed[i] - dt);
             if (Vector3.Dot(pos - transform.position, transform.forward) < -2.5f * h)
                 continue;
             if (!eco && range < 225)
@@ -200,9 +210,19 @@ public partial class Flight : MonoBehaviour
             if (m.Core)
             {
                 float rotation = i * 137.5f;
-                Draw(range > 56 ? distantNames[m.kind] : mobNames[m.kind], pos,
-                     Q(rotation, 39 + 16 * Mathf.Sin(i), 68 + i % 4 * 13), V(h, h * .57f, h * .64f), null, 0,
-                     new Color(.73f, .68f, .61f));
+                if (gore == 2)
+                {
+                    var size = m.boss ? 1.76f : m.ace ? 1.284f : m.rare ? 1.066f : .88f;
+                    float remaining = collapsed[i] / .381f;
+                    float tumble = Mathf.Sin(remaining * Mathf.PI);
+                    var resting = V(pos.x, pos.y - .297f + size * .295f + tumble * .19f, pos.z);
+                    Draw(husks[m.kind], resting,
+                         Q(rotation + remaining * 49, tumble * 18, tumble * (i % 2 == 0 ? 31 : -31)), U(size));
+                }
+                else
+                    Draw(range > 56 ? distantNames[m.kind] : mobNames[m.kind], pos,
+                         Q(rotation, 39 + 16 * Mathf.Sin(i), 68 + i % 4 * 13), V(h, h * .57f, h * .64f), null, 0,
+                         new Color(.73f, .68f, .61f));
 
                 if (m.rare || m.ace || m.boss)
                     Prop("halo", pos, 0, .89f);
@@ -229,7 +249,7 @@ public partial class Flight : MonoBehaviour
             var pose = new Vector4(stride, beat, warn, m.boss ? 1.2f : variation);
             int strain = m.boss ? 3 : m.ace ? 1 : (i + r.day - 1 + m.kind) % 3;
             Beast(m.kind, strain, pos, Q(yaw, tuck, lean), V(h * (1 - variation * .069f), h * force, h), pose,
-                  coat, m.flash > 0 ? .53f : warn * .076f);
+                  coat, m.flash > 0 ? .53f : warn * .076f, m.full > 0 ? 1 - (float)m.hp / m.full : 0);
             if (m.ace && page != Page.Title)
                 Draw(AceFins[r.AceKind], pos, Q(yaw, tuck, lean), U(h), creature, m.flash > 0 ? .53f : 0,
                      Color.white, pose);
@@ -257,7 +277,8 @@ public partial class Flight : MonoBehaviour
         case Run.Hit:
             whiteHit = .118f;
             recoil = 1;
-            FX("bit5", at + V(0, .34f, 0), Random.insideUnitSphere * 2, .147f, .194f);
+            if (r.mobs[i].Live)
+                Spurt(i, false);
             if (!r.HasPopper)
                 Swing();
             if (r.HasPopper)
@@ -270,21 +291,30 @@ public partial class Flight : MonoBehaviour
                 Banner(r.mobs[i].boss ? "CROWN WON!" : "ACE DOWN   " + r.stamps + "/3");
                 shake = .18f;
             }
-            FX("splat" + k, V(at.x, .011f + Random.value * .009f, at.z), Vector3.zero, 7, big ? 2.9f : 1.48f, 1);
-            for (int j = 0; j < (big ? 30 : 10); j++)
-                FX("bit" + k, at, Random.insideUnitSphere * 5 + Vector3.up * 4, .39f + Random.value * .39f,
-                   .123f + Random.value * .266f);
+            Spurt(i, true);
             break;
         case Run.Grab:
-            FX(dropNames[r.mobs[i].kind], at,
+            if (k < 0)
+                FeedSplash(-k - 1, r.mobs[i].kind, 1, .23f);
+            FX(gore == 2 ? husks[r.mobs[i].kind] : dropNames[r.mobs[i].kind], at,
                k < 0 ? Intake(-k - 1) : transform.TransformPoint(V(-.211f, -.25f, .649f)), .277f, .61f,
                k < 0 ? 2 : 5);
             break;
         case Run.Empty:
-            for (int j = 0; j < Math.Min(8, i); j++)
-                FX(mobNames[r.bays[k].line.Peek().kind],
-                   transform.position + transform.forward * .74f - transform.up * .34f,
-                   Intake(k) - V(0, .984f, 0), .502f + .053f * j, .58f, 2);
+            // The front of the queue may still hold fruit from a previous delivery.
+            var queue = r.bays[k].line;
+            int skip = queue.Count - i, shown = 0;
+            foreach (var seed in queue)
+            {
+                if (skip-- > 0)
+                    continue;
+                if (shown == 0)
+                    FeedSplash(k, seed.kind, i, .42f);
+                FX(Cargo(seed.kind), transform.position + transform.forward * .74f - transform.up * .34f,
+                   Intake(k) - V(0, .984f, 0), .502f + .053f * shown, .58f, 2);
+                if (++shown == 8)
+                    break;
+            }
             break;
         case Run.Sale:
             sale = 1.06f;
@@ -401,7 +431,9 @@ public partial class Flight : MonoBehaviour
         }
         Scenery();
         Monsters(dt);
-        Particles(dt);
+        if (!title)
+            Particles(dt);
+        RenderPulp(dt);
         if (page == Page.Play && !hideHud)
             Hands();
     }
@@ -428,8 +460,11 @@ public partial class Flight : MonoBehaviour
             else if (showCargo)
             {
                 int k = r.bag[0].kind;
-                Draw(mobNames[k], transform.TransformPoint(carry), facing * Q(-6, 21, 52),
-                     U(k == 2 ? .109f : .166f), hand, 0, new Color(.72f, .68f, .64f));
+                if (gore == 2)
+                    Draw(husks[k], transform.TransformPoint(carry), facing * Q(-13, -7, 6), U(.208f), hand);
+                else
+                    Draw(mobNames[k], transform.TransformPoint(carry), facing * Q(-6, 21, 52),
+                         U(k == 2 ? .109f : .166f), hand, 0, new Color(.72f, .68f, .64f));
             }
             if (showGuide)
             {
@@ -451,7 +486,7 @@ public partial class Flight : MonoBehaviour
                 var tool = transform.TransformPoint(pos);
                 var axis = facing * Q(-15, -8 - recoil * 6, 3);
                 var size = U(.464f);
-                Draw("nozzle", tool, axis, size, hand);
+                Draw("nozzle", tool, axis, size, hand, wound: rightStain);
                 Draw("syrup", tool, axis * Q(0, 0, -anim * 137), size, hand, 0, FruitColors[r.stage] * 1.6f);
                 Draw("popRotor", tool, axis * Q(0, 0, anim * (r.rush > 0 ? 289 : 62)), size, hand);
                 if (r.rank[1] > 0)
@@ -481,10 +516,11 @@ public partial class Flight : MonoBehaviour
                      V(.236f * glove, sleeve.magnitude * .534f, .236f * glove), hand, 0, C("354747"));
             }
             Draw(j == 1 ? "right" : "left", transform.TransformPoint(at), facing * angle * Q(0, 0, j * 18),
-                 U(glove), hand);
+                 U(glove), hand, wound: j == 1 ? rightStain : leftStain);
             var wristRotation = facing * angle * Q(0, 0, j * 18);
             if (r.rank[0] >= 1)
-                Draw("gauntlet", transform.TransformPoint(at), wristRotation, U(glove), hand);
+                Draw("gauntlet", transform.TransformPoint(at), wristRotation, U(glove), hand,
+                     wound: j == 1 ? rightStain : leftStain);
             if (j == -1 && r.rank[2] > 0)
             {
                 Draw("vortexCuff", transform.TransformPoint(at), wristRotation, U(glove), hand);
