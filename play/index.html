@@ -25,7 +25,7 @@ a:first-child{margin-right:auto;color:#92c6b6}a:hover,button:hover{text-decorati
 </section>
 <footer><a href="https://nearbycoder.github.io/fizzlift/">← Fizzlift</a><a href="https://github.com/nearbycoder/fizzlift#how-to-play" target="_blank" rel="noopener">Controls</a><button id="full">Full screen</button></footer>
 </main>
-<script src="Build/Web.loader.js?v=1.1.0"></script>
+<script src="Build/Web.loader.js?v=1.2.0"></script>
 <script>
 const canvas=document.querySelector('canvas'), loading=document.querySelector('#loading');
 canvas.oncontextmenu=e=>e.preventDefault();
@@ -33,9 +33,9 @@ canvas.addEventListener('click',()=>canvas.focus());
 function error(){loading.querySelector('span').textContent='Your browser could not start the game. Check WebGL 2 support or download a desktop build.';}
 if(typeof createUnityInstance!=='function')error();
 else createUnityInstance(canvas,{
- dataUrl:'Build/Web.data?v=1.1.0',frameworkUrl:'Build/Web.framework.js?v=1.1.0',
- codeUrl:'Build/Web.wasm?v=1.1.0',companyName:'Nearby',productName:'Fizzlift',
- productVersion:'1.1.0',streamingAssetsUrl:'StreamingAssets',
+ dataUrl:'Build/Web.data?v=1.2.0',frameworkUrl:'Build/Web.framework.js?v=1.2.0',
+ codeUrl:'Build/Web.wasm?v=1.2.0',companyName:'Nearby',productName:'Fizzlift',
+ productVersion:'1.2.0',streamingAssetsUrl:'StreamingAssets',
  autoSyncPersistentDataPath:true,devicePixelRatio:Math.min(devicePixelRatio,1.5)
 },n=>document.querySelector('progress').value=n).then(game=>{
  loading.hidden=true;canvas.focus();document.getElementById('full').onclick=()=>game.SetFullscreen(1);

@@ -67,7 +67,9 @@ h2{margin:19px 0 22px}
 .station{color:var(--mint)}
 .bio h3{font-size:clamp(50px,5vw,80px);margin:12px 0 16px}
 .bio p:not(.station){min-height:7.5em;color:#d6d7cd}
-.forms button.boss{flex-basis:100%;border-color:var(--amber)}
+.forms button.boss{flex:1 1 56%;border-color:var(--amber)}
+.forms button.impact{flex:1 1 auto}
+.specimen img.impact{mix-blend-mode:normal;border-radius:4px}
 .forms{display:flex;gap:6px;flex-wrap:wrap;margin-top:20px}
 .forms button{padding:10px 13px;font:normal 17px/1 Label;border:1px solid #526463;border-radius:3px}
 #downloads p:not(.kicker){max-width:none}

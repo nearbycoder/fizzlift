@@ -6,6 +6,14 @@ const creatures = [
   ["Pitaya Peaks", "Pale seed plates hide behind a pair of folding sickles. The blades open just before the mantis accelerates.", ["Seed mantis","Sunburst","Twin sickle","Boss · Madame Thorn"]],
   ["Solar Summit", "A heavy diamond rind protects six amber eyes. Watch the shoulders. When they lift, this brute is about to reverse course.", ["Rind guardian","Pike shoulder","Gold plume","Boss · King Bristle"]]
 ];
+const impacts = [
+  "The shell splits along the segments. A claw spins loose and the spray spreads low across the floor.",
+  "Two jets rise above the back legs. Look for the sliced lime and the curled tongue in the split rind.",
+  "The wings flick juice to both sides. Bluebat leaves a dark purple stain beneath the torn membrane.",
+  "The stone pushes a second wave straight ahead. A broken tusk lands beside the heavy snout.",
+  "A ring of black seeds and pink bracts bursts out around the pale core.",
+  "A column of red juice shoots up through the armor. Shards of diamond rind fall around the crown."
+];
 const species = [...document.querySelectorAll(".cast button")];
 const forms = [...document.querySelectorAll(".forms button")];
 const angles = [...document.querySelectorAll(".angles button")];
@@ -16,21 +24,26 @@ function select(buttons, index) {
 }
 function showForm(index) {
   select(forms, index);
+  const hit = index === 4;
+  portrait.classList.toggle("impact", hit);
+  document.querySelector("#note").textContent = hit ? impacts[chosen] : creatures[chosen][1];
   portrait.src = "art/" + chosen + (index || "") + ".webp";
   portrait.alt = species[chosen].getAttribute("aria-label") + ", " + forms[index].textContent;
 }
 species.forEach((button, index) => button.addEventListener("click", () => {
   chosen = index;
   select(species, index);
-  const [station, description, traits] = creatures[index];
+  const [station, , traits] = creatures[index];
   document.querySelector(".station").textContent = station;
   document.querySelector("#name").textContent = button.getAttribute("aria-label");
-  document.querySelector("#note").textContent = description;
-  forms.forEach((form, i) => form.textContent = traits[i]);
+  traits.forEach((label, i) => forms[i].textContent = label);
   showForm(0);
 }));
 forms.forEach((button, i) => button.addEventListener("click", () => showForm(i)));
 const views = {
+  Mode2: "Full gore with a split shell, flying claw and juice on the glove and floor",
+  Mode1: "Light gore with a few drops of orange juice",
+  Mode0: "Gore off with the shell intact and a clean floor",
   Packed: "Looking down from the sky deck at three operating presses",
   Night: "The illuminated rollers after dark",
   Gauntlet: "Reinforced gloves with a lit Vortex cuff above the intake",
