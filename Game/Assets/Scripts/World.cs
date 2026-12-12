@@ -206,6 +206,8 @@ public partial class Flight : MonoBehaviour
             float warn = m.Tell ? 1 : 0;
             float h = m.Core ? .576f : m.boss ? 2.23f : m.ace ? 1.343f : m.rare ? 1.119f : .854f;
             h *= 1 + variation * .095f;
+            if (page == Page.Title && m.wild != 0)
+                h = i == 1 ? 1.22f : 1;
             float hop = .037f * Mathf.Abs(stride);
             if (m.kind == 1)
                 hop = .427f * Mathf.Max(0, Mathf.Sin(m.turn * Mathf.PI / 10));
@@ -222,7 +224,7 @@ public partial class Flight : MonoBehaviour
                     hop += .186f * Mathf.Max(0, stride) * (1 - warn);
             }
             float y = m.Core ? .306f : .667f * h + hop;
-            if (page == Page.Title && m.kind == 2)
+            if (page == Page.Title && i == 3)
                 y += 2.32f + .18f * Mathf.Sin(anim * 1.682f);
             Vector3 target = V(m.x * .01f, y, m.z * .01f);
             float travel = Mathf.Atan2(-m.vx, -m.vz) * Mathf.Rad2Deg;
@@ -294,10 +296,7 @@ public partial class Flight : MonoBehaviour
             if (m.ace)
                 coat = new Color(1.22f, .849f, .704f);
             var pose = new Vector4(stride, beat, warn, m.boss ? 1.2f : variation);
-            int strain = m.wild != 0 ? 4 + m.wild - Run.FirstWild[m.kind]
-                         : m.boss    ? 3
-                         : m.ace     ? 1
-                                     : (i + r.day - 1 + m.kind) % 3;
+            int strain = m.Form(i, r.day);
             Beast(m.kind, strain, pos, Q(yaw, tuck, lean), V(h * (1 - variation * .069f), h * force, h), pose,
                   coat, m.flash > 0 ? .53f : warn * .076f, m.full > 0 ? 1 - (float)m.hp / m.full : 0);
             if (m.ace && page != Page.Title)

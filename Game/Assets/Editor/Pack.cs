@@ -14,9 +14,9 @@ public static class Pack
     {
         PlayerSettings.companyName = "Nearby";
         PlayerSettings.productName = "Fizzlift";
-        PlayerSettings.bundleVersion = "1.3.0";
-        PlayerSettings.Android.bundleVersionCode = 4;
-        PlayerSettings.iOS.buildNumber = "4";
+        PlayerSettings.bundleVersion = "1.4.0";
+        PlayerSettings.Android.bundleVersionCode = 5;
+        PlayerSettings.iOS.buildNumber = "5";
         PlayerSettings.defaultScreenWidth = 1440;
         PlayerSettings.defaultScreenHeight = 900;
         PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
@@ -63,6 +63,7 @@ public static class Pack
         if (target == BuildTarget.WebGL)
         {
             File.Copy("Assets/Resources/Icon.png", Path.Combine(dir, "icon.png"), true);
+            File.Copy("Assets/Resources/Stops.png", Path.Combine(dir, "stops.png"), true);
             foreach (string file in new[] { "Display.ttf", "Heavy.ttf", "OFL.txt" })
                 File.Copy("Assets/Resources/Type/" + file, Path.Combine(dir, file), true);
         }

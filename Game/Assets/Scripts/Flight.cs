@@ -61,26 +61,35 @@ public partial class Flight : MonoBehaviour
         SetEco(PlayerPrefs.GetInt("eco", 0) == 1);
         display = new Run();
         display.Begin(1);
-        display.mobs[0].x = -428;
-        display.mobs[0].z = 1570;
-        display.mobs[0].boss = true;
-        display.mobs[1].wait = 0;
-        display.mobs[1].hp = 1;
-        display.mobs[1].x = -250;
-        display.mobs[1].z = 1220;
-        display.mobs[1].kind = 4;
-        display.mobs[1].ace = true;
-        display.mobs[2].wait = 0;
-        display.mobs[2].hp = 1;
-        display.mobs[2].x = -602;
-        display.mobs[2].z = 1228;
-        display.mobs[2].kind = 3;
-        display.mobs[3] = new Run.Mob { x = -570, z = 1238, wait = 0, kind = 2, hp = 1 };
-        for (int j = 4; j < Run.Max; j++)
-            display.mobs[j].wait = -1;
+        PoseCrew(-1);
         r.onEvent = Respond;
         StartSurvey();
     }
+    // The shared title view is a separate cast. Cycling a preview never advances a save.
+    int crew = -1;
+    void PoseCrew(int stop)
+    {
+        crew = stop;
+        int k = display.stage = Mathf.Max(0, stop);
+        for (int j = 0; j < Run.Max; j++)
+        {
+            display.mobs[j] = new Run.Mob { wait = -1 };
+            sizes[j] = 0;
+        }
+        display.mobs[0] = new Run.Mob { x = -428, z = 1570, boss = true, kind = k, hp = 1, turn = 9 };
+        if (stop < 0)
+        {
+            display.mobs[1] = new Run.Mob { x = -250, z = 1220, kind = 4, ace = true, hp = 1 };
+            display.mobs[2] = new Run.Mob { x = -602, z = 1228, kind = 3, hp = 1 };
+            display.mobs[3] = new Run.Mob { x = -570, z = 1238, kind = 2, hp = 1 };
+            return;
+        }
+        int first = Run.FirstWild[k];
+        display.mobs[1] = new Run.Mob { x = -206, z = 1241, kind = k, wild = first, hp = 1, turn = 12 };
+        display.mobs[2] =
+            new Run.Mob { x = -590, z = 1228, kind = k, wild = first + Run.WildCount(k) - 1, hp = 1, turn = 12 };
+    }
+    void CycleCrew(int delta) => PoseCrew((crew + 1 + delta + Run.Count + 1) % (Run.Count + 1) - 1);
     void SetEco(bool value)
     {
         eco = value;
@@ -110,6 +119,8 @@ public partial class Flight : MonoBehaviour
     }
     void SetPage(Page p)
     {
+        if (p == Page.Help)
+            lesson = 0;
         page = p;
         showOrder = false;
         acc = 0;
@@ -273,11 +284,24 @@ public partial class Flight : MonoBehaviour
                 CloseSheet();
             else if (page == Page.Atlas || page == Page.Shop)
                 SetPage(back);
+            else if (page == Page.Guide)
+                SetPage(guideReturn);
             else if (page == Page.Confirm)
                 SetPage(Page.Finale);
             else
                 SetPage(Page.Title);
             return;
+        }
+        if (page == Page.Title || page == Page.Help)
+        {
+            int step = Input.GetKeyDown(KeyCode.LeftArrow) ? -1 : Input.GetKeyDown(KeyCode.RightArrow) ? 1 : 0;
+            if (step != 0)
+            {
+                if (page == Page.Title)
+                    CycleCrew(step);
+                else
+                    lesson = (lesson + step + 5) % 5;
+            }
         }
         if (page == Page.Guide)
         {
@@ -286,8 +310,19 @@ public partial class Flight : MonoBehaviour
             if (Input.GetKeyDown(KeyCode.LeftArrow))
                 TurnPage(-1);
             if (Input.GetKeyDown(KeyCode.Tab))
-                form = (form + 1) % (4 + Run.WildCount(species));
+                SelectForm((form + 1) % (4 + Run.WildCount(species)));
+            if (Input.GetKeyDown(KeyCode.N))
+                NextUnlogged();
+            if (Input.GetKeyDown(KeyCode.Z))
+                magnified = !magnified;
             return;
+        }
+        if (page == Page.Atlas)
+        {
+            if (Input.GetKeyDown(KeyCode.UpArrow))
+                selected = (selected + 5) % 6;
+            if (Input.GetKeyDown(KeyCode.DownArrow))
+                selected = (selected + 1) % 6;
         }
         if (page != Page.Play)
         {

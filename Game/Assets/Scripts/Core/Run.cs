@@ -47,6 +47,10 @@ public sealed partial class Run
                             : kind == 1 ? turn % 10 <= 2
                             : kind == 5 ? turn % 17 <= 4
                                         : turn <= (kind == 3 ? 7 : 4);
+        public int Form(int slot, int day) => wild != 0 ? 4 + wild - FirstWild[kind]
+                                              : boss    ? 3
+                                              : ace     ? 1
+                                                        : (slot + day - 1 + kind) % 3;
         public bool Live => wait == 0 && hp > 0;
         public bool Core => wait == 0 && hp == 0;
     }
@@ -54,6 +58,23 @@ public sealed partial class Run
     {
         public int kind, wild;
         public bool rare;
+    }
+    // These counters are reconstructed from the inputs, never used to unlock a stop.
+    public readonly int[,] formKills = new int[Count, 8];
+    public int Discovered
+    {
+        get {
+            int found = 0;
+            foreach (int n in formKills)
+                if (n > 0)
+                    found++;
+            return found;
+        }
+    }
+    public int BaseHealth(int k, int form)
+    {
+        int hp = Life[k] * (form == 3 ? 21 : 1) * (4 + cycle) / 4;
+        return form < 4 ? hp : (hp * Wild[FirstWild[k] + form - 4].health + 50) / 100;
     }
     public Mob[] mobs = new Mob[Max];
     public int[] rank = new int[Gear.Length], kills = new int[Count], logStars = new int[Count];
@@ -418,6 +439,8 @@ public sealed partial class Run
         if (todayFirstKill < 0)
             todayFirstKill = Elapsed;
         kills[m.kind]++;
+        if (!m.ace)
+            formKills[m.kind, m.Form(i, day)]++;
         if (m.kind == stage)
             featured++;
         if (m.rare)

@@ -87,7 +87,9 @@ h2{margin:19px 0 22px}
 footer a{font-size:16px}
 #arrivals{margin-top:clamp(40px,6vw,86px);border-top:1px solid #526463;padding-top:44px}
 .manifest,.pager{display:flex;justify-content:space-between;align-items:center;gap:20px}
-.manifest{flex-wrap:wrap}
+.manifest{flex-wrap:wrap;min-height:175px;padding:clamp(18px,3.5vw,44px);border-radius:5px;border-bottom:4px solid var(--amber);background:linear-gradient(90deg,#0b1c21 3%,#0b1c21d9 24%,transparent 72%),var(--landscape) center 48%/cover}
+.manifest .pager{background:#0b1c21ed;padding:8px;border-radius:4px}
+.manifest h3{text-shadow:0 2px 4px #0b1c21}
 .manifest h3{font-size:clamp(35px,4vw,58px);margin-top:12px}
 .pager{font:normal 20px Label;color:var(--mint);letter-spacing:.08em}
 .pager button{display:grid;place-items:center;border:1px solid #708784;width:48px;height:46px;color:var(--cream);border-radius:3px}

@@ -1,6 +1,6 @@
 # Fizzlift
 
-**[Play in your browser](https://nearbycoder.github.io/fizzlift/play/) · [Game site](https://nearbycoder.github.io/fizzlift/) · [Download 1.3.0](https://github.com/nearbycoder/fizzlift/releases/tag/v1.3.0) · [Playtest report](PLAYTEST.md)**
+**[Play in your browser](https://nearbycoder.github.io/fizzlift/play/) · [Game site](https://nearbycoder.github.io/fizzlift/) · [Download 1.4.0](https://github.com/nearbycoder/fizzlift/releases/tag/v1.4.0) · [Playtest report](PLAYTEST.md)**
 
 ![Big Zest and the rest of the incoming freight](docs/art/Hero.webp)
 
@@ -27,7 +27,11 @@ Kill mutant fruit and keep an airborne soda factory running. You start with a pa
 | Pause and save | P or Escape | II |
 | Workshop | Tab between shifts | Upgrades |
 
-Hold Tab during a hunt for live orders. On touchscreens, tap the cash counter to toggle the order. Pausing also opens the order alongside the save controls. Open the Field Guide from the title screen to inspect 38 regular enemy designs and six bosses. Use the arrows to change species and Tab to cycle forms, or select them directly. Drag a creature to rotate it. Select **New arrivals** at any stop to see its other enemies and learn their moves.
+Hold Tab during a hunt for live orders. On touchscreens, tap the cash counter to toggle the order. Pausing also opens the order alongside the save controls. The center display counts kills toward the next ace. During a boss shield, each lit segment represents one kill you still need.
+
+On the title screen, use the left and right arrows to browse the crews. Choose the crew name to study that boss. You can also open the [field guide](docs/art/Guide.webp) from Pause or the [sky route](docs/art/Atlas.webp). Left and right change families, Tab cycles forms, and **New arrivals** shows the other creatures at that stop. Drag to rotate. Use **Z**, the mouse wheel or the zoom button to inspect a detail.
+
+The guide counts 38 regular designs and six bosses. A check appears on each form you kill this season. Select the logged count or press **N** to find the next missing entry. The health in the guide is for a standard specimen at the current season's difficulty. Aces have their own encounter rules and do not count as extra forms. You can preview every creature without unlocking any stops.
 
 ## The new arrivals
 
@@ -50,15 +54,15 @@ The green meter tracks sprint stamina. The yellow meter fills as you kill fruit.
 
 **Fruit gore** defaults to **Full**. Each species breaks apart differently. You can pick up the remains, throw them into a press and watch the rollers spray juice. **Light** keeps a few drops of fruit-colored juice. **Off** keeps the bodies intact and removes splashes. Turning off camera motion also disables droplets on the screen. These choices leave hits, payouts and progress unchanged.
 
-Settings include sensitivity, field of view, reduced camera motion, on-screen tips, a 30 fps mode and combined attack and collection. Saves are local to your device or browser profile. Pause before closing a tab. Saves from versions 1.1 and 1.2 replay with the original roster. The new enemies join future deliveries after import. Version 1.0 saves use the older migration path. An active 1.0 shift resumes at the new entrance with fresh enemies, the popper and at least two Flask ranks.
+Settings include sensitivity, field of view, reduced camera motion, on-screen tips, a 30 fps mode and combined attack and collection. Drag either slider or use the plus and minus buttons. **Defaults** restores the device settings and leaves the campaign intact. Saves are local to your device or browser profile. Pause before closing a tab. Saves from versions 1.1 and 1.2 replay with the original roster. The new enemies join future deliveries after import. The guide reconstructs kills from version 1.1 and later command histories. Version 1.0 saves lack per-form records, so counts start on migration. An active 1.0 shift resumes at the new entrance with fresh enemies, the popper and at least two Flask ranks.
 
 ![The sky deck above the hunting floor and three active presses](docs/art/Packed.webp)
 
 ## Builds
 
-[Release files and SHA-256 checksums](https://github.com/nearbycoder/fizzlift/releases/tag/v1.3.0) include universal macOS, Windows x64, Linux x86-64, Android ARM64, iOS ARM64 and WebGL. The Mac app is unnotarized. The Android APK uses a test signature and requires Android 8.0 or later. The iOS zip contains an unsigned device app. To deploy to an iPhone, build the Xcode project with your Apple team and a provisioning profile. The WebGL archive needs an HTTP host that serves WebAssembly.
+[Release files and SHA-256 checksums](https://github.com/nearbycoder/fizzlift/releases/tag/v1.4.0) include universal macOS, Windows x64, Linux x86-64, Android ARM64, iOS ARM64 and WebGL. The Mac app is unnotarized. The Android APK uses a test signature and requires Android 8.0 or later. The iOS zip contains an unsigned device app. To deploy to an iPhone, build the Xcode project with your Apple team and a provisioning profile. The WebGL archive needs an HTTP host that serves WebAssembly.
 
-Version 1.3.0 is silent. Music and sound effects are planned for a later release.
+Version 1.4.0 is silent. Music and sound effects are planned for a later release.
 
 ## Build from source
 
@@ -80,7 +84,7 @@ Run one Unity editor invocation at a time. The unsigned iOS compile needs Xcode.
 
 ### Art and captures
 
-The [Blender library](Art/Fizzlift.blend) contains the editable models grouped by prop. [Art/make.py](Art/make.py) assembles the [original species](Art/orchard.py), [new arrivals and their remains](Art/wild.py), [facial details and boss anatomy](Art/finishing.py), [torn fruit and debris](Art/pulp.py), [equipment](Art/equipment.py), [factory](Art/platform.py) and [equipment finishes](Art/works.py), bakes contact shadows and exports the colored mesh archive. Regeneration overwrites both the Blender file and the archive. Save manual edits separately.
+The [Blender library](Art/Fizzlift.blend) contains the editable models grouped by prop. [Art/make.py](Art/make.py) assembles the [original species](Art/orchard.py), [new arrivals and their remains](Art/wild.py), [facial details and boss anatomy](Art/finishing.py), [wing veins, bristles and crests](Art/anatomy.py), [torn fruit and debris](Art/pulp.py), [equipment](Art/equipment.py), [factory](Art/platform.py), [equipment finishes](Art/works.py) and [machinery details](Art/foundry.py), applies [pigment variation](Art/color.py), bakes contact shadows and exports the colored mesh archive. Regeneration overwrites both the Blender file and the archive. Save manual edits separately.
 
 ```sh
 blender -b -t 6 -P Art/make.py
@@ -90,9 +94,11 @@ Tools/proof.sh
 Tools/site-art.sh
 ```
 
-The 48 [interface symbols](Art/marks.cjs) are included in the project as a single PNG. To change them, install `@resvg/resvg-js@2.6.2` and run `node Art/marks.cjs`. No Node dependencies are needed to play or compile the game.
+The 48 [interface symbols](Art/marks.cjs) are included in the project as a single PNG. The [six skyline illustrations](Art/postcards.cjs) share a separate atlas. To regenerate the artwork, install `@resvg/resvg-js@2.6.2`, then run `node Art/marks.cjs` and `node Art/postcards.cjs` from the repository root. No Node dependencies are needed to play or compile the game.
 
-For a shorter review, `Tools/look.sh desktop` builds a Mac proof player and captures the menus, 44 forms and factory views in `Local/looks/desktop`. Follow it with `Tools/look.sh phone touch` to reuse that player at 1280 × 600 with the touch layout. Look for “Text fit” in each render log to find labels that exceed their bounds.
+Run `python3 Tools/check-art.py` to validate the exported mesh archive. Add `--compare v1.3.0` to compare against the previous tag.
+
+For a shorter review, `Tools/look.sh desktop` builds a Mac proof player and captures the menus, 44 forms, six crews, five lessons, shield phase and factory views in `Local/looks/desktop`. Follow it with `Tools/look.sh phone touch` to reuse that player at 1280 × 600 with the touch layout. Look for “Text fit” in each render log to find labels that exceed their bounds.
 
 Use Blender 5.3.1 to regenerate. `Tools/pulp.sh` checks all three gore settings and captures the original six families at four phases of a kill and checks all 20 new enemies before and after a hit in `Local/pulp/latest`. The Mac proof build captures representative game states, poses the gallery models and measures a full pod. Creating the take directory also records the gameplay clip from player commands. The site script uses cwebp and FFmpeg. The release player excludes the capture driver. See [scale and design notes](SCALE.md) for the camera and pacing checks.
 

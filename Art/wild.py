@@ -40,13 +40,22 @@ def feet(k,x,y,z,w,c,shoe=peat,step=.29,knee=-.34,r=.103):
 
 def grin(x,y,z,w,h,teeth=7):
     limb(7)
-    ball(x,y,z,w,h,.144,'32111A',n=14)
-    for j in range(teeth):
-        t=j/(teeth-1)-.5
-        for sign in (-1,1):
-            dy=h*sign*(.39-.81*t*t)
-            a=(x+w*(t*.87+.032*sign),y+dy,z-.074+.098*t*t)
-            spike(a,(a[0]-.017*sign,a[1]-dy*(.73 if j%2 else 1.1),a[2]-.023),min(.048,.38*w/teeth),bone)
+    # Sink the back of each mouth into a fleshy lip. Narrowed roots meet the head.
+    ball(x,y,z+.086,w*1.073,h*1.226,.299,'683029',n=18)
+    ball(x,y,z,w,h,.155,'290E19',n=18)
+    # Curved, staggered enamel with a dark gum line. Leave a central opening.
+    for sign in (-1,1):
+        path=[]
+        for j in range(teeth):
+            t=j/(teeth-1)-.5
+            dy=h*sign*(.388-.817*t*t)
+            a=(x+w*(t*.854+.026*sign),y+dy,z-.067+.11*t*t)
+            path.append(a)
+            size=min(.046,.354*w/teeth)
+            d=dy*(.719 if (j+(sign==1))%2 else 1.28)
+            tube([a,(a[0]-.009*sign,a[1]-d*.48,a[2]-.036),(a[0]-.021*sign,a[1]-d,a[2]-.021)],
+                 [size,size*.65,.002],'E4CE96' if j%3 else 'F0E2C6',7,2)
+        if not lite:tube(path,[min(.027,h*.067)]*teeth,'8D3540',7,2)
     limb(0)
 
 def striped(x,y,z,w,h,d,c,bands,n=24):
@@ -196,7 +205,7 @@ def brambleray():
             frond((s*.38,.115,-.254+j*.122),(s*(1.375-.139*j),.281,.069+j*.243),.081,'609FC5','375B91')
         limb(0)
     eyes(.344,.104,-.766,.129,foam)
-    grin(0,-.091,-.881,.503,.141)
+    grin(0,-.089,-.853,.491,.163)
     tube([(0,0,.43),(0,.063,1.034),(.42,.413,1.53),(.496,.718,1.971)],[.176,.094,.043,.003],'51AAD6')
 
 def currantcoil():
@@ -460,6 +469,7 @@ for lite in (True,False):
         limb(0)
         start(('farWild' if lite else 'mobWild')+str(number))
         build()
+        wild_anatomy(number)
 limb(0)
 
 # Keep the characteristic extremities on a collapsed skin around the split fruit.

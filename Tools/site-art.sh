@@ -2,10 +2,11 @@
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p docs/art
-for n in Hero Play Peak Shop Title Packed Night Gauntlet Popper Crowd Atlas Board; do
+for n in Hero Play Peak Shop Title Packed Night Gauntlet Popper Crowd Atlas Board Guide Settings Finale; do
   cwebp -quiet -q 91 "Local/$n.png" -o "docs/art/$n.webp"
 done
 for n in 0 1 2 3 4 5; do
+  cwebp -quiet -q 90 -crop 0 $((n * 336)) 1024 336 Game/Assets/Resources/Stops.png -o "docs/art/stop$n.webp"
   for trait in '' 1 2 3; do
     cwebp -quiet -q 91 -resize 540 540 "Local/$n$trait.png" -o "docs/art/$n$trait.webp"
   done

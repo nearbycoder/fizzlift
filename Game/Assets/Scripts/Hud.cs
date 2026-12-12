@@ -17,6 +17,7 @@ public partial class Flight
     Rect safe;
     void LoadType()
     {
+        stops = Resources.Load<Texture2D>("Stops");
         marks = Resources.Load<Texture2D>("Marks");
         titleFade = new Texture2D(256, 1, TextureFormat.RGBA32, false);
         titleFade.wrapMode = TextureWrapMode.Clamp;
@@ -121,6 +122,8 @@ public partial class Flight
             y + 215, 301, 39, 20, Paper, L, bold);
         if (r.day > 0 && !r.won)
             Txt("SHIFT " + r.day, a + 265, y + 215, 115, 39, 20, Mint, R, bold);
+        for (int j = 0; j < Run.Count; j++)
+            RectFill(a + j * 64.5f, y + 262, 59, 5, r.won || j < k ? Mint : j == k ? Yellow : LineColor, 2);
         if (ActionButton(Sign.Play,
                          r.won       ? "FLIGHT REPORT"
                          : r.day > 0 ? "CONTINUE"
@@ -134,10 +137,7 @@ public partial class Flight
         }
         if (ActionButton(Sign.Target, "FIELD GUIDE", a, b + 162, 195, 58, Dusk, 22))
         {
-            species = k;
-            form = 0;
-            ResetGuide();
-            SetPage(Page.Guide);
+            OpenGuide(crew < 0 ? k : crew);
         }
         if (ActionButton(Sign.Adjust, "SETTINGS", a + 207, b + 162, 175, 58, Dusk, 22))
         {
@@ -145,6 +145,20 @@ public partial class Flight
             SetPage(Page.Settings);
         }
         Txt("FIZZLIFT   /   V" + Application.version, a, y + 544, 304, 32, 16, Steel, L, bold);
+        float cx = Mathf.Min(W * .661f - 194, W - 559), cy = H - 87;
+        Card(cx, cy, 388, 59, Ink);
+        if (Button("", cx, cy, 58, 59, Mid))
+            CycleCrew(-1);
+        if (Button("", cx + 330, cy, 58, 59, Mid))
+            CycleCrew(1);
+        Icon(Sign.Prev, cx + 16, cy + 16, 26, Paper);
+        Icon(Sign.Next, cx + 346, cy + 16, 26, Paper);
+        if (GUI.Button(new Rect(cx + 58, cy, 272, 59), GUIContent.none, GUIStyle.none))
+            OpenGuide(crew < 0 ? k : crew, crew < 0 ? 0 : 3);
+        Icon(Sign.Book, cx + 78, cy + 16, 26, Mint);
+        Txt(crew < 0 ? "MEET THE CREW" : Run.Kings[crew].ToUpperInvariant(), cx + 113, cy + 2, 206, 36, 22, Frost,
+            L);
+        Rail(cx + 116, cy + 41, 186, crew + 2, 7, Yellow, LineColor, 4);
         if (Application.platform != RuntimePlatform.WebGLPlayer && !Mobile &&
             ActionButton(Sign.Exit, "QUIT", W - 145, H - 76, 118, 46, Mid, 19))
             Application.Quit();
@@ -187,7 +201,7 @@ public partial class Flight
     void OrderCard(float x, float y)
     {
         Card(x, y, 322, 270, Ink);
-        PrintFruit(r.stage, x + 226, y - 12, 96);
+        PrintFruit(r.stage, x + 225, y - 3, 80, 3);
         Txt("FLIGHT ORDER", x + 17, y + 7, 217, 27, 16, Mint, L, bold);
         Txt(Run.Places[r.stage], x + 17, y + 30, 219, 39, 26, Frost, L);
         RectFill(x + 16, y + 73, 290, 1, LineColor);
@@ -252,29 +266,55 @@ public partial class Flight
         {
             if (r.combo > 1)
             {
-                Card(20, 94, 149, 40, Ink);
+                Card(20, 94, 168, 66, Ink);
                 Icon(Sign.Link, 31, 103, 22, Yellow);
                 Txt("x" + r.combo + "  CHAIN", 61, 94, 103, 39, 19, Warm, L);
-                RectFill(25, 131, 139 * Mathf.Clamp01(r.streak / 58f), 3, Yellow);
+                bool paid = r.Bonus && r.todaySold > 0;
+                Txt(paid      ? "+$" + Num(r.Gift) + "   TIP SECURED"
+                    : r.Bonus ? "SHIP FOR TIP"
+                              : r.combo + " / " + r.BonusGoal + "   FOR TIP",
+                    32, 125, 147, 27, 16, paid ? Mint : Paper, L, bold);
+                RectFill(26, 155, 156 * Mathf.Clamp01(r.streak / 58f), 3, Yellow);
             }
             if (sale > 0)
-                Stroke("+$" + Num(salePrice) + (lastBlend > 0 ? "  BLEND" : ""), r.combo > 1 ? 172 : 20, 93, 148,
+                Stroke("+$" + Num(salePrice) + (lastBlend > 0 ? "  BLEND" : ""), r.combo > 1 ? 192 : 20, 93, 148,
                        40, 22, Yellow, 3);
         }
         if (r.BossHunt || r.AceHunt)
         {
             int id = r.BossHunt ? r.BossSlot : r.AceSlot;
             var m = r.mobs[id];
-            Card(mid - 182, 18, 364, 69, Ink);
-            Icon(r.guard > 0 ? Sign.Lock : r.BossHunt ? Sign.Crown : Sign.Target, mid - 166, 30, 30, Yellow);
+            Card(mid - 214, 18, 428, 73, Ink);
+            RectFill(mid - 209, 23, 69, 63, Dusk, 5);
+            PrintFruit(m.kind, mid - 209, 20, 69, m.boss ? 3 : 1);
+            Icon(r.guard > 0 ? Sign.Lock : r.BossHunt ? Sign.Crown : Sign.Target, mid - 129, 33, 25, Yellow);
             Txt(r.guard > 0  ? "BREAK SHIELD   /   " + r.guard + " KILLS"
                 : r.BossHunt ? Run.Kings[r.stage]
                              : Run.Aces[r.AceKind] + " Ace",
-                mid - 122, 20, 269, 42, 23, Paper, L);
-            Txt(Mathf.CeilToInt(m.hp * 100f / m.full) + "%", mid + 94, 24, 70, 37, 19, Mint, R, bold);
-            RectFill(mid - 165, 65, 330, 9, LineColor, 3);
-            RectFill(mid - 165, 65, 330 * m.hp / (float)m.full, 9, r.guard > 0 ? Mint : C("EA6F44"), 3);
-            Marker(positions[id] + Vector3.up * sizes[id] * 1.68f, "HUNT", Poppy, 90);
+                mid - 94, 24, 220, 42, 22, Paper, L);
+            Txt(Mathf.CeilToInt(m.hp * 100f / m.full) + "%", mid + 128, 24, 70, 37, 19, Mint, R, bold);
+            if (r.guard > 0)
+                Rail(mid - 130, 66, 328, r.guard, 3 + r.stage, Mint, LineColor, 11);
+            else
+            {
+                RectFill(mid - 130, 66, 328, 10, LineColor, 3);
+                RectFill(mid - 130, 66, 328 * m.hp / (float)m.full, 10, C("EA6F44"), 3);
+                for (int i = 1; i < 4; i++)
+                    RectFill(mid - 131 + 82 * i, 66, 3, 10, Ink);
+            }
+            Marker(positions[id] + Vector3.up * sizes[id] * 1.68f, r.guard > 0 ? "SHIELD" : "HUNT",
+                   r.guard > 0 ? Mint : Poppy, 90);
+        }
+        else if (showGuide && !order && r.stamps < 3 && !r.Night)
+        {
+            Card(mid - 144, 18, 288, 62, Ink);
+            Icon(r.stamped ? Sign.Done : Sign.Target, mid - 131, 34, 30, r.stamped ? Mint : Yellow);
+            Txt(r.stamped ? "ACE CLEARED" : Run.Aces[r.AceKind].ToUpperInvariant() + " ACE", mid - 88, 22, 143,
+                35, 19, Frost, L);
+            Txt(r.stamped ? r.stamps + " / 3" : r.todayKills + " / " + r.AceThreshold, mid + 54, 22, 75, 35, 19,
+                Mint, R, bold);
+            Rail(mid - 88, 59, 217, r.stamped ? r.stamps : r.todayKills, r.stamped ? 3 : r.AceThreshold,
+                 r.stamped ? Mint : Yellow, LineColor, 6);
         }
         // Crosshair and focused monster health.
         bool locked = r.focus >= 0 && r.mobs[r.focus].Live;
@@ -295,10 +335,14 @@ public partial class Flight
         {
             var m = r.mobs[r.focus];
             Meter(mid - 42, cy + 32, 84, 12, m.hp / (float)m.full, Poppy);
-            if (m.wild != 0 && showGuide)
+            if (!m.boss && !m.ace && showGuide)
             {
-                RectFill(mid - 72, cy + 49, 144, 27, Shade, 5);
-                Txt(Run.Wild[m.wild].name, mid - 70, cy + 48, 140, 28, 17, m.Tell ? Yellow : Frost, M, bold);
+                string name = m.wild != 0 ? Run.Wild[m.wild].name : Forms[m.kind, m.Form(r.focus, r.day)];
+                RectFill(mid - 83, cy + 49, 166, 29, Shade, 5);
+                if (m.rare)
+                    Icon(Sign.Star, mid - 73, cy + 54, 19, Yellow);
+                Txt(name, mid - (m.rare ? 57 : 81), cy + 48, m.rare ? 132 : 162, 30, 17, m.Tell ? Yellow : Frost,
+                    M, bold);
             }
         }
         string tip = TaskCue(locked);
@@ -319,9 +363,20 @@ public partial class Flight
             Txt(title, bx + 44, by + dy - 1, 75, 27, 16, Paper, L, bold);
             RectFill(bx + 107, by + dy + 9, 107, 7, LineColor, 2);
             RectFill(bx + 107, by + dy + 9, 107 * pct, 7, color, 2);
+            for (int i = 1; i < 5; i++)
+                RectFill(bx + 106 + i * 21.4f, by + dy + 9, 2, 7, Ink);
         }
         Ability(Sign.Skate, "SPRINT", r.stamina / (float)r.MaxStamina, 9, Mint);
-        Ability(Sign.Bolt, r.charge == 100 && !Mobile ? "R  BURST" : "BURST", r.charge * .01f, 40, Yellow);
+        if (r.rush > 0)
+            Ability(Sign.Bolt, (r.rush / (float)Run.Hz).ToString("0.0") + "s", r.rush / 72f, 40, Warm);
+        else if (r.charge == 100)
+        {
+            RectFill(bx + 7, by + 39, 215, 28, Yellow, 4);
+            Icon(Sign.Bolt, bx + 13, by + 41, 23, Ink);
+            Txt(Mobile ? "BURST READY" : "R    /    BURST READY", bx + 41, by + 39, 179, 27, 17, Ink);
+        }
+        else
+            Ability(Sign.Bolt, "BURST", r.charge * .01f, 40, Yellow);
         float sx = Mobile ? mid + 1 : W - 262;
         Card(sx, by, 242, 73, Ink);
         bool crate = r.carried.count > 0, bag = r.bag.Count > 0, ready = r.Ready > 0;
@@ -340,6 +395,13 @@ public partial class Flight
         Icon(Sign.Bottle, sx + 129, by + 20, 30, Yellow);
         Txt("SOLD", sx + 165, by + 7, 73, 25, 16, Warm, L, bold);
         Txt(Num(r.todaySold), sx + 165, by + 27, 75, 38, r.todaySold >= 10000 ? 20 : 25, Paper, L);
+        // Show stock at the press even while carrying a bag or a crate.
+        if ((bag || crate) && r.Ready > 0 && !r.AutoShip && (!Mobile || tip == ""))
+        {
+            Card(sx + 80, by - 37, 162, 33, Dusk);
+            Icon(Sign.Case, sx + 88, by - 31, 21, Mint);
+            Txt(Num(r.Ready) + "  READY", sx + 116, by - 37, 113, 33, 17, Frost, L, bold);
+        }
         if (!Mobile && showGuide)
         {
             RectFill(mid - 125, H - 58, 250, 34, Shade, 5);
@@ -358,10 +420,12 @@ public partial class Flight
         var stick = leftId < 0 ? new Vector2(143, H - 139) : origin;
         RectFill(stick.x - 79, stick.y - 79, 158, 158, new Color(1, 1, 1, .33f), 79);
         RectFill(stick.x - 75, stick.y - 75, 150, 150, Shade, 75);
-        Icon(Sign.Jump, stick.x - 14, stick.y - 66, 28, touchMove.magnitude > .88f ? Yellow : Steel);
+        Icon(Sign.Skate, stick.x - 15, stick.y - 69, 30, r.running ? Yellow : Paper);
+        Icon(Sign.Prev, stick.x - 66, stick.y - 12, 24, Steel);
+        Icon(Sign.Next, stick.x + 42, stick.y - 12, 24, Steel);
         var knob = stick + touchMove * 58;
         RectFill(knob.x - 34, knob.y - 34, 68, 68, Paper, 34);
-        RectFill(knob.x - 25, knob.y - 25, 50, 50, Steel, 25);
+        RectFill(knob.x - 25, knob.y - 25, 50, 50, r.running ? Yellow : Steel, 25);
         void Pad(float a, float b, int d, string label, Sign sign, Color c, bool down = false)
         {
             float size = d * .4f;
@@ -374,9 +438,9 @@ public partial class Flight
             C("F18459"), touchAttack);
         Pad(W - 291, H - 145, 112, "GRAB", Sign.Bag, Mint, touchSuck);
         Pad(W - 125, H - 266, 90, r.charge == 100 ? "BURST" : r.charge + "%", Sign.Bolt,
-            r.charge == 100 ? Yellow : Warm);
+            r.charge == 100 ? Yellow : Steel);
         Pad(W - 218, H - 253, 76, "JUMP", Sign.Jump, Paper);
-        Pad(W - 316, H - 253, 76, "TOSS", Sign.Toss, Mint);
+        Pad(W - 316, H - 253, 76, "TOSS", Sign.Toss, r.bag.Count > 0 || r.carried.count > 0 ? Mint : Steel);
         Card(W - 83, 21, 59, 59, Ink, 12);
         Icon(Sign.Pause, W - 69, 35, 31, Paper);
     }
@@ -457,7 +521,7 @@ public partial class Flight
             return Mobile ? "Tap BURST to hit the floor below" : "R   /   Blast the floor below";
         if (learn)
         {
-            if (!locked && d > 1940 && r.Elapsed > 43)
+            if (!locked && d > 1940 && r.Elapsed > 43 && !r.BossHunt && !r.AceHunt)
                 Marker(positions[best] + V(0, 2.48f, 0), "HUNT", Poppy, 93);
             return locked   ? (Mobile        ? (r.HasPopper ? "Hold POP to fire" : "Hold HIT to punch")
                                : r.HasPopper ? "Hold left click or F to fire"
@@ -475,15 +539,22 @@ public partial class Flight
     {
         var screen = eye.WorldToScreenPoint(p);
         float x = (screen.x - safe.x) / scale, y = (Screen.height - screen.y - safe.y) / scale;
-        bool off = screen.z <= 0 || x < 65 || x > W - 65;
+        var delta = p - transform.position;
+        int metres = Mathf.RoundToInt(new Vector2(delta.x, delta.z).magnitude);
+        if (metres >= 4)
+        {
+            text += "   " + metres + "m";
+            w += 35;
+        }
+        bool off = screen.z <= 0 || x < w * .5f + 8 || x > W - w * .5f - 8;
         if (off)
         {
             bool left = Vector3.Dot(p - transform.position, transform.right) < 0;
-            x = left ? 79 : W - 79;
+            x = left ? 101 : W - 101;
             y = H * .44f + (text == "HUNT" ? -55 : 0);
             w += 22;
         }
-        y = Mathf.Clamp(y, 167, H - 229);
+        y = Mathf.Clamp(y, 164, H - (Mobile && x > W - 391 ? 292 : 203));
         if ((orderProof || showOrder || Input.GetKey(KeyCode.Tab)) && x < 370 && y < 390)
             y = 393;
         RectFill(x - w / 2, y - 17, w, 34, Ink, 5);

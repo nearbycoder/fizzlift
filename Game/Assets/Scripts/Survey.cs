@@ -262,6 +262,7 @@ public partial class Flight
         }
         if (quickProof)
         {
+            orderProof = false;
             page = Page.Guide;
             for (species = 0; species < Run.Count; species++)
             {
@@ -292,6 +293,32 @@ public partial class Flight
             page = Page.Board;
             yield return new WaitForEndOfFrame();
             Capture(dir, "Clear");
+            page = Page.Title;
+            for (int k = 0; k < Run.Count; k++)
+            {
+                PoseCrew(k);
+                yield return new WaitForEndOfFrame();
+                Capture(dir, "Crew" + k);
+            }
+            page = Page.Help;
+            for (lesson = 0; lesson < 5; lesson++)
+            {
+                yield return new WaitForEndOfFrame();
+                Capture(dir, "Lesson" + lesson);
+            }
+            lesson = selected = 0;
+            page = Page.Play;
+            journal = Journal.Read(File.ReadAllText(Path.Combine(dir, "Peak.run")));
+            r.mobs[r.BossSlot] =
+                new Run.Mob { x = 0, z = 1550, kind = r.stage, boss = true, hp = 80, full = 160 };
+            r.guard = 3 + r.stage;
+            r.focus = -1;
+            r.x = 0;
+            r.z = 765;
+            yaw = 0;
+            pitch = 0;
+            yield return new WaitForEndOfFrame();
+            Capture(dir, "Shield");
         }
         orderProof = false;
         if (Directory.Exists(Path.Combine(dir, "bench")))

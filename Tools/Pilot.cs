@@ -94,8 +94,10 @@ class Pilot
         var copy = Journal.Read(s).run;
         Assert(copy.won && copy.score == r.score && copy.totalKills == r.totalKills &&
                copy.rank.SequenceEqual(r.rank));
+        Assert(r.Discovered == 44 && r.formKills.Cast<int>().Sum() == r.totalKills - 18);
+        Assert(copy.formKills.Cast<int>().SequenceEqual(r.formKills.Cast<int>()));
         Assert(Journal.Read(s + "X") == null && Journal.Read(s.Substring(0, s.Length - 4)) == null);
-        Assert(j.Season() && !j.run.won && j.run.stage == 0 && !j.Advance());
+        Assert(j.Season() && !j.run.won && j.run.stage == 0 && j.run.Discovered == 0 && !j.Advance());
     }
     static void Main(string[] args)
     {

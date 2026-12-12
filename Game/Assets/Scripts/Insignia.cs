@@ -109,51 +109,86 @@ public partial class Flight
         for (int i = 0; i < count; i++)
             RectFill(x + i * step, y, step - 3, h, i < active ? color : track, 1);
     }
-    // The stills use the live Blender meshes, rendered once per species as needed.
-    readonly RenderTexture[] portraits = new RenderTexture[6];
-    Material portraitInk;
+    // Generate each portrait once, fitting the union of the body, inherited parts and regalia.
+    readonly Dictionary<string, RenderTexture> portraits = new Dictionary<string, RenderTexture>();
+    Material portraitInk, guideSky;
+    Texture2D stops;
     readonly List<Vector3> silhouette = new List<Vector3>();
-    RenderTexture Portrait(int k)
+    RenderTexture Portrait(string body, string trait = null, string regalia = null)
     {
-        var target = portraits[k];
-        if (target && target.IsCreated())
+        string key = regalia ?? trait ?? body;
+        if (portraits.TryGetValue(key, out var target) && target && target.IsCreated())
             return target;
         if (!portraitInk)
             portraitInk = new Material(Resources.Load<Shader>("Portrait"));
         if (!target)
         {
-            int n = Application.isMobilePlatform ? 256 : 384;
-            target = portraits[k] = new RenderTexture(n, n, 16, RenderTextureFormat.ARGB32) {
-                name = "Guide " + Run.Fruit[k], useMipMap = true, autoGenerateMips = true
-            };
+            int n = Application.isMobilePlatform ? 192 : 320;
+            target = portraits[key] =
+                new RenderTexture(n, n, 16, RenderTextureFormat.ARGB32) { name = "Stamp " + key, useMipMap = true,
+                                                                          autoGenerateMips = true };
         }
         target.Create();
-        // Fit the projected outline, including off-centre claws and tilted antennae.
-        var rot = Q(-17, 9);
-        meshes[mobNames[k]].GetVertices(silhouette);
-        var bounds = new Bounds(rot * silhouette[0], Vector3.zero);
-        foreach (var p in silhouette)
-            bounds.Encapsulate(rot * p);
-        float fit = 1.88f / Mathf.Max(bounds.size.x, bounds.size.y);
+        Quaternion rot = body == "left"     ? Q(32, -41, 21)
+                         : body == "nozzle" ? Q(-62, -19, 9)
+                         : body == "soda0" || body == "basket" || body == "hatch" || body == "bee"
+                             ? Q(-27, -22, 0)
+                             : Q(-17, -6);
+        var layers = new[] { body, trait, regalia };
+        var bounds = new Bounds();
+        foreach (var layer in layers)
+        {
+            if (layer == null)
+                continue;
+            meshes[layer].GetVertices(silhouette);
+            if (layer == body)
+                bounds = new Bounds(rot * silhouette[0], Vector3.zero);
+            foreach (var p in silhouette)
+                bounds.Encapsulate(rot * p);
+        }
+        float fit = 1.91f / Mathf.Max(bounds.size.x, bounds.size.y);
         var pose = Matrix4x4.TRS(-bounds.center * fit, rot, U(fit));
-        using (var cmd = new CommandBuffer { name = "Field guide portrait" })
+        using (var cmd = new CommandBuffer { name = "Flight stamps" })
         {
             cmd.SetRenderTarget(target);
             cmd.ClearRenderTarget(true, true, Color.clear);
-            cmd.DrawMesh(meshes[mobNames[k]], pose, portraitInk);
+            foreach (var layer in layers)
+                if (layer != null)
+                    cmd.DrawMesh(meshes[layer], pose, portraitInk);
             Graphics.ExecuteCommandBuffer(cmd);
         }
         return target;
     }
-    void PrintFruit(int k, float x, float y, float size)
+    void PrintFruit(int k, float x, float y, float size, int form = 0)
     {
         if (Event.current.type != EventType.Repaint)
             return;
-        GUI.DrawTexture(new Rect(x, y, size, size), Portrait(k));
+        var portrait = form >= 4 ? Portrait(wildNames[Run.FirstWild[k] + form - 4])
+                                 : Portrait(mobNames[k], form == 0 ? null : traits[k, Mathf.Min(form, 2)],
+                                            form == 3 ? bossNames[k] : null);
+        GUI.DrawTexture(new Rect(x, y, size, size), portrait);
+    }
+    void PrintProp(string mesh, float x, float y, float size)
+    {
+        if (Event.current.type == EventType.Repaint)
+            GUI.DrawTexture(new Rect(x, y, size, size), Portrait(mesh));
+    }
+    void Panorama(int k, float x, float y, float w, float h, float brightness = 1)
+    {
+        if (Event.current.type != EventType.Repaint)
+            return;
+        Color before = GUI.color;
+        GUI.color = new Color(brightness, brightness, brightness, 1);
+        float aspect = (w / h) / (1024f / 336);
+        float u = Mathf.Min(1, aspect), v = Mathf.Min(1, 1 / aspect);
+        GUI.DrawTextureWithTexCoords(
+            new Rect(x, y, w, h), stops,
+            new Rect((1 - u) * .59f, 1 - (336 * k + 168 + 164 * v) / 2048f, u, 328 * v / 2048f));
+        GUI.color = before;
     }
     void ClearPortraits()
     {
-        foreach (var p in portraits)
+        foreach (var p in portraits.Values)
             if (p)
             {
                 p.Release();
@@ -161,6 +196,8 @@ public partial class Flight
             }
         if (portraitInk)
             Destroy(portraitInk);
+        if (guideSky)
+            Destroy(guideSky);
     }
     void PaintButton(float x, float y, float w, float h, Color color, bool hover, bool down, bool enabled)
     {

@@ -65,8 +65,10 @@ def pipe(points,r,c):
 def badge(x,y,z,w,c):
     for j in (-1,1):box(x+j*.23*w,y,z,.61*w,.21*w,.06*w,c,.03*w,rz=-j*34)
 exec(compile((root/'forms.py').read_text(),str(root/'forms.py'),'exec'))
+exec(compile((root/'anatomy.py').read_text(),str(root/'anatomy.py'),'exec'))
 # Each of the six species has a distinct rig and silhouette.
 exec(compile((root/'orchard.py').read_text(),str(root/'orchard.py'),'exec'))
+orchard_anatomy()
 exec(compile((root/'pulp.py').read_text(),str(root/'pulp.py'),'exec'))
 exec(compile((root/'wild.py').read_text(),str(root/'wild.py'),'exec'))
 for k,c in enumerate(flavors):
@@ -370,6 +372,8 @@ ring(0,8.86,0,1.56,.158,brass,90)
 start('box');box(0,0,0,1,1,1,white)
 start('sky');ball(0,0,0,1,1,1,white,n=32)
 start('pad');cone(0,0,0,.5,.5,2,white,n=64)
+exec(compile((root/'foundry.py').read_text(),str(root/'foundry.py'),'exec'))
+exec(compile((root/'color.py').read_text(),str(root/'color.py'),'exec'))
 exec(compile((root/'occlusion.py').read_text(),str(root/'occlusion.py'),'exec'))
 # Single draw per prop. Preserve split normals and vertex colors.
 bpy.context.view_layer.update()
@@ -395,6 +399,7 @@ with path.open('wb') as f:
                         verts.append(struct.pack('<6f',p.x,p.z,p.y,n.x,n.z,n.y)+rgb)
                     indices.append(lut[key])
             ob.to_mesh_clear()
+        pigment(verts,name)
         if name.startswith(('mob','boss','trait','husk','remnant')) or name in ['right','left','bottleworks','nozzle','bee','gauntlet','pressTrim']:
             bake_occlusion(verts,indices,name)
         assert len(verts)<65536,name

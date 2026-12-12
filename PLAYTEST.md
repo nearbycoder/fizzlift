@@ -1,6 +1,49 @@
-# Fizzlift 1.3 playtest
+# Fizzlift 1.4 playtest
 
 All 43 command-driven campaigns earned the six crowns and reached the festival. The median finish took 27 shifts. Across 1,179 shifts, the pilots recorded 416,529 kills and shipped 2,215,197 bottles. The simulation ran 2,751,360 ticks at 20 Hz, equivalent to 38.21 hours of play. Menus and pauses are excluded.
+
+## Thirty more refinements in 1.4
+
+Each number identifies a design change. Related changes were built and tested together. The links show Unity captures.
+
+| Pass | Change |
+|---|---|
+| 01 | [Title](docs/art/Title.webp) shows all six legs of the current route. |
+| 02 | Browse six posed crews without altering the campaign. Select the crew name to inspect its boss. |
+| 03 | [How to Play](Game/Assets/Scripts/Menus.cs) has five selectable lessons with the local enemy, rollers, cargo and boss. |
+| 04 | [Settings](docs/art/Settings.webp) accepts direct slider input and restores device defaults. |
+| 05 | [Flight sheets](docs/art/Board.webp) use perforated stubs and a destination stamp. |
+| 06 | Six original [panoramas](Art/postcards.cjs) follow the player between stops. |
+| 07 | [Sky route](docs/art/Atlas.webp) maps the stops and shows the crown, kills and discovered forms for each. |
+| 08 | Open a stop’s field guide directly from the route or from Pause and return to the same screen. |
+| 09 | [Specimens](docs/art/Guide.webp) stand against their home landscape with a ring marking the inspection area. |
+| 10 | Fit or enlarge a rotating specimen with a button, the wheel or Z. |
+| 11 | Form selectors use portraits rendered from the body, strain and boss layers together. |
+| 12 | Each form shows its base health, movement class and season kill count. |
+| 13 | Checkmarks identify logged forms. The counter or N finds the next missing one. |
+| 14 | The [shift report](docs/art/Board.webp) counts completed objectives and illustrates the next one. |
+| 15 | Perk cards highlight the selected bonus. The ticket stub records any chain tip. |
+| 16 | [Workshop](docs/art/Shop.webp) tabs count affordable upgrades and show final stats at maximum rank. |
+| 17 | The [festival](docs/art/Finale.webp) displays the six bosses with earned stars and previews next season’s terms. |
+| 18 | The [hunt](docs/art/Play.webp) tracks how many more kills bring in the next ace. |
+| 19 | Ace and boss gauges include portraits. The shield switches to one segment for each required kill. |
+| 20 | Direction markers include floor distance. Focus labels identify the exact strain and mark rares. |
+| 21 | Chain feedback distinguishes a qualifying streak from a secured tip after a sale. |
+| 22 | Segmented stamina and Burst gauges show a full-charge prompt and an active countdown. |
+| 23 | A second freight readout flags a waiting case when the player is already carrying cargo. |
+| 24 | The touch stick signals sprint and the action pads distinguish a ready Burst and an available throw. |
+| 25 | The first six families gained citrus ridges, cheek rings, wing supports, bristles, seed plates and shell details. |
+| 26 | Strain and [boss](docs/art/53.webp) layers carry new fins, crests and ornamental growths. |
+| 27 | All [20 additional enemies](README.md#the-new-arrivals) have individual secondary anatomy, with curved and staggered teeth on biting forms. |
+| 28 | Vertex colors change with height and local surface variation on skins, torn flesh and props. |
+| 29 | [Gloves](docs/art/Gauntlet.webp) gained rolled edges and layered trim. The [popper](docs/art/Popper.webp) gained a recessed dial and casing details. |
+| 30 | The [factory](docs/art/Packed.webp) gained press pipework, freight trim, drone lights, crate fittings and dock lighting. |
+
+All 43 pilots logged 44 of 44 forms. The sum of the form counts in every campaign matched total kills less the 18 aces. [The replay test](Tools/Pilot.cs) compares every cell with the original run and checks that a new season clears the log. The full campaign output was byte-for-byte identical to the 1.3 baseline. These tests measure progression and consistency. Player feedback is still needed to judge enjoyment.
+
+Run `python3 Tools/check-art.py --compare v1.3.0` with the earlier tag available to compare mesh exports. Of 236 meshes, 217 changed and 102 have different vertex or triangle counts. Those 102 include all six basic bodies, 12 variant layers, six boss layers and 20 additional species. The checker also verifies finite coordinates, triangle indices and the presence of the creature layers.
+
+The Mac proof player checked the updated menus at 1440 × 900 and 1280 × 600 with touch controls. Both sets include every form, all six crew poses, a completed save, all five lessons and the eight-segment shield. No measured label exceeded its bounds.
 
 ## Twenty new enemies
 
@@ -60,13 +103,13 @@ Run `Tools/pulp.sh` on macOS to reproduce the final pass. The proof build places
 
 | Fruit gore | Frames | Median | 95th percentile | Peak effect quads |
 |---|---:|---:|---:|---:|
-| [Off](docs/art/Mode0.webp) | 810 | 17.17 ms | 18.67 ms | 0 |
-| [Light](docs/art/Mode1.webp) | 810 | 17.16 ms | 18.75 ms | 126 |
-| [Full](docs/art/Mode2.webp) | 810 | 17.20 ms | 18.87 ms | 832 |
+| [Off](docs/art/Mode0.webp) | 810 | 17.26 ms | 18.63 ms | 0 |
+| [Light](docs/art/Mode1.webp) | 810 | 17.29 ms | 18.59 ms | 126 |
+| [Full](docs/art/Mode2.webp) | 810 | 17.23 ms | 18.61 ms | 832 |
 
 These frame times include the frame limiter on the same Mac used below. They measure pacing at a 60 fps target and do not isolate the GPU cost of individual effects.
 
-## Thirty UI and model refinements
+## Version 1.3 refinements
 
 | Passes | What changed |
 |---|---|
@@ -81,6 +124,6 @@ The proof player rendered 44 creature views and the menus at 1440 × 900 on Mac 
 
 ## Rendering and platform coverage
 
-`Tools/proof.sh` captures the original families, 20 new arrivals, variants, bosses, ace equipment, first-person upgrades and representative game states on macOS. Its separate rendering test sets all equipment to maximum and uses Swarm call at Solar Summit. It holds the simulation and camera still while 143 live creatures animate. After 45 warm-up frames, 240 frames at 1440 × 900 on an Apple M5 Max measured 17.15 ms median and 18.64 ms at the 95th percentile with a 60 fps target. This measures a specific scene on one machine.
+`Tools/proof.sh` captures the original families, 20 new arrivals, variants, bosses, ace equipment, first-person upgrades and representative game states on macOS. Its separate rendering test sets all equipment to maximum and uses Swarm call at Solar Summit. It holds the simulation and camera still while 143 live creatures animate. After 45 warm-up frames, 240 frames at 1440 × 900 on an Apple M5 Max measured 17.19 ms median and 18.58 ms at the 95th percentile with a 60 fps target. This measures a specific scene on one machine.
 
 Chrome tests exercised the WebGL player with mouse, keyboard and emulated touch, including pause, reload and resume. The site was checked from 320 to 1920 pixels wide. Windows, Linux, Android and unsigned iOS were compiled and inspected as packages. Those platforms still need native playtesting.
